@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Algebra Scales</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=STIX+Two+Text:ital,wght@1,600&display=swap">
+<style>
+:root{--bg:#E3E9ED;--panel:#F5F8FA;--ink:#1B232A;--muted:#5A6874;--line:#C8D2DA;--brass:#A8791F;--x:#8A5A22;--y:#2A64A8}
+@media (prefers-color-scheme: dark){:root{--bg:#12181C;--panel:#1B2328;--ink:#E6ECEF;--muted:#94A3AE;--line:#2C3840;--x:#D9A462;--y:#7FB0EC;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif}
+.shell{height:100vh;height:100dvh;display:flex;flex-direction:column}
+.bar{flex:none;display:flex;gap:8px;justify-content:center;padding:max(6px,env(safe-area-inset-top,0px)) 10px 6px;max-width:560px;width:100%;margin:0 auto}
+.seg{flex:1;min-width:0;display:grid;grid-template-columns:1fr 1fr;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:3px;gap:3px}
+.seg button{border:0;border-radius:11px;background:none;color:var(--muted);font:600 13px/1.1 inherit;padding:7px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:44px;justify-content:center}
+.seg button .ic{font:italic 600 16px/1 "STIX Two Text",Georgia,serif;display:flex;align-items:center;gap:3px;height:16px}
+.seg button .ic svg{display:block}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.seg button[aria-pressed="false"]:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
+.seg button:focus-visible{outline:2px solid var(--brass);outline-offset:1px}
+.seg .cx{color:var(--x)}.seg .cy{color:var(--y)}
+.seg button[aria-pressed="true"] .cx{color:#E2B56B}.seg button[aria-pressed="true"] .cy{color:#9CC3F2}
+@media (max-width:390px){.seg button{white-space:nowrap;font-size:12.5px;padding:6px 2px}}
+.frames{flex:1;min-height:0;position:relative}
+.frames iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:var(--bg)}
+.frames iframe[hidden]{display:none}
+</style></head>
+<body><div class="shell">
+  <div class="bar">
+    <div class="seg" role="group" aria-label="How many unknowns">
+      <button data-app="one" aria-pressed="true"><span class="ic"><span class="cx">x</span></span>1 unknown</button>
+      <button data-app="two" aria-pressed="false"><span class="ic"><span class="cx">x</span><span class="cy">y</span></span>2 unknowns</button>
+    </div>
+    <div class="seg" role="group" aria-label="How to show the equations">
+      <button data-view="scales" aria-pressed="true"><span class="ic"><svg width="20" height="16" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v16M7 18h10M3 6h18M3 6l-2.5 6h5zM21 6l-2.5 6h5z"/></svg></span>Scales</button>
+      <button data-view="line" aria-pressed="false"><span class="ic"><svg width="22" height="16" viewBox="0 0 26 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M1 14h24M4 11v6M13 11v6M22 11v6"/><rect x="3" y="2" width="11" height="6" rx="2" fill="currentColor" stroke="none"/></svg></span>Number line</button>
+    </div>
+  </div>
+  <div class="frames" id="frames"></div>
+</div>
+<script>
+'use strict';
+/* The two apps are separate pages inside this one: each keeps its own saved progress.
+   This page only chooses which app is shown and tells both apps which view to use. */
+const SRC={one:'one.html',two:'two.html'},frames={};
+let st={app:'one',line:false};
+try{const v=JSON.parse(localStorage.getItem('as-shell')||'{}');if(v.app in SRC)st.app=v.app;st.line=!!v.line}catch(e){}
+function save(){try{localStorage.setItem('as-shell',JSON.stringify(st))}catch(e){}}
+function frame(app){if(frames[app])return frames[app];
+  const f=document.createElement('iframe');f.title=app==='one'?'Algebra Scales: one unknown':'Algebra Scales: two unknowns';
+  f.src=SRC[app]+(st.line?'?mode=line':'');document.getElementById('frames').appendChild(f);
+  f.addEventListener('load',()=>post(f,true));frames[app]=f;return f}
+function post(f,quiet){try{f.contentWindow.postMessage({as:'mode',line:st.line,quiet},'*')}catch(e){}}
+function paint(){
+  document.querySelectorAll('[data-app]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.app===st.app)));
+  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.view==='line')===st.line)));
+  const cur=frame(st.app);Object.entries(frames).forEach(([k,f])=>f.hidden=k!==st.app);
+  document.title=(st.app==='one'?'Algebra Scales: one unknown':'Algebra Scales: two unknowns')+(st.line?' · number line':'');
+  try{cur.focus()}catch(e){}}
+document.querySelectorAll('[data-app]').forEach(b=>b.onclick=()=>{if(st.app===b.dataset.app)return;st.app=b.dataset.app;save();paint();post(frames[st.app],true)});
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{const line=b.dataset.view==='line';if(st.line===line)return;st.line=line;save();paint();Object.values(frames).forEach(f=>post(f))});
+paint();
+</script>
+</body></html>

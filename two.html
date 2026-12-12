@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Algebra Scales: two unknowns</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700&family=STIX+Two+Text:ital,wght@0,500;1,500;1,600&display=swap">
+<style>
+:root{
+  --bg:#E3E9ED;--panel:#F5F8FA;--ink:#1B232A;--muted:#5A6874;--line:#C8D2DA;
+  --brass:#A8791F;--brass-soft:rgba(168,121,31,.16);--good:#23805A;--good-soft:rgba(35,128,90,.13);--warn:#B4552A;
+  --stage-a:#F7F9FB;--stage-b:#D6DEE4;
+  --c-pos:#1F7A3A;--c-neg:#C2362B;--c-x:#8A5A22;--c-y:#2A64A8;
+  --cA:#E07A1F;--cA-ink:#A84F0E;--tA1:#FFF6EC;--tA2:#F6DDC2;
+  --cB:#7A4DC4;--cB-ink:#6236A8;--tB1:#F7F2FF;--tB2:#E0D3F4;
+  --f-ui:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --f-math:"STIX Two Text","Cambria Math",Cambria,Georgia,serif;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme: dark){:root{--bg:#12181C;--panel:#1B2328;--ink:#E6ECEF;--muted:#94A3AE;--line:#2C3840;
+  --brass:#D9A847;--good:#4CC08A;--good-soft:rgba(76,192,138,.14);--warn:#E88A5C;--stage-a:#E4EAEE;--stage-b:#AEBAC3;
+  --c-pos:#5FCF7F;--c-neg:#F27C6E;--c-x:#D9A462;--c-y:#7FB0EC;color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-ui);font-size:15px;line-height:1.45;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+html,body{height:100%}
+.app{max-width:560px;margin:0 auto;padding:max(6px,env(safe-area-inset-top,0px)) 12px 8px;display:flex;flex-direction:column;gap:5px;height:100vh;height:100dvh;overflow:hidden}
+.scale{flex:1 1 0;min-height:0}
+.stage{flex:1 1 0;min-height:90px}
+.crop{position:absolute!important;inset:0}
+.stagebtns{position:absolute;left:8px;right:8px;top:30px;display:flex;flex-direction:column;align-items:center;gap:4px;z-index:6;pointer-events:none}
+.divctl{display:flex;gap:4px;pointer-events:auto}
+.divctl .btn{min-height:40px}
+.divctl .divn{min-width:46px;font:600 20px/1 var(--f-math);background:var(--panel);border:2px solid var(--brass)}
+.divctl.no{animation:divNo .4s}
+@keyframes divNo{25%{transform:translateX(-7px)}50%{transform:translateX(7px)}75%{transform:translateX(-3px)}}
+.stagebtns .btn{pointer-events:auto;min-height:40px;font-size:13px;padding:4px 14px;box-shadow:0 6px 14px rgba(0,0,0,.18);max-width:100%}
+.work{max-width:560px;margin:0 auto 16px;width:calc(100% - 24px)}
+header{display:flex;align-items:center;gap:4px;flex:none}
+.brand{flex:1;min-width:0;font-weight:700;font-size:15px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand small{font-weight:400;font-size:12px;color:var(--muted)}
+@media (max-width:360px){.brand small{display:none}}
+@media (max-width:380px){.brand{font-size:13px}}
+.lvl{display:flex;align-items:center;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px}
+.lvl button{width:26px;height:30px;border:0;background:none;border-radius:50%;font-size:18px;cursor:pointer}
+.lvl button:disabled{opacity:.3;cursor:default}
+.lvl span{font-size:12.5px;font-weight:600;min-width:32px;text-align:center;font-variant-numeric:tabular-nums}
+.ibtn{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;cursor:pointer;padding:0;flex:none}
+.ibtn[aria-pressed="false"]{color:var(--muted)}
+
+.scale{display:flex;flex-direction:column;gap:2px}
+.eqrow{display:flex;align-items:center;justify-content:center;gap:10px;min-height:28px;flex:none}
+.eq{font-family:var(--f-math);font-size:24px;line-height:1.15;font-weight:500;display:flex;gap:.28em;align-items:baseline;white-space:nowrap}
+.eq i{font-style:italic;font-weight:600}
+.eq .tx{color:var(--c-x)}.eq .ty{color:var(--c-y)}.eq .tp{color:var(--c-pos);font-weight:600}.eq .tn{color:var(--c-neg);font-weight:600}
+.eq .rel.off{color:var(--warn)}
+.term{display:inline-block}
+.term.hit{animation:termHit .6s ease-out}
+@keyframes termHit{35%{transform:scale(1.35);filter:drop-shadow(0 0 6px rgba(168,121,31,.8))}}
+.eqfly{position:fixed;left:0;top:0;z-index:56;pointer-events:none;white-space:nowrap;transform-origin:0 50%;transition:opacity .3s}
+.eqfly i{font-style:italic;font-weight:600}
+.eqfly .tx{color:var(--c-x)}.eqfly .ty{color:var(--c-y)}.eqfly .tp{color:var(--c-pos);font-weight:600}.eqfly .tn{color:var(--c-neg);font-weight:600}
+.eqfly.flip{animation:eqFlip .35s ease-out}
+@keyframes eqFlip{0%{filter:none}50%{filter:drop-shadow(0 0 8px rgba(194,54,43,.9))}100%{filter:none}}
+.eqfly.fade{opacity:0}
+.fwrap.morph{animation:morph .4s cubic-bezier(.3,1.5,.5,1)}
+@keyframes morph{0%{transform:scale(.6)}100%{transform:none}}
+.known{font-family:var(--f-math);font-size:16px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--good-soft);color:var(--good);white-space:nowrap}
+.known i{font-style:italic}
+.stage{position:relative;border-radius:20px;background:radial-gradient(120% 90% at 50% 30%,var(--stage-a),var(--stage-b));overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;
+  outline:2px solid transparent;outline-offset:-2px;transition:outline-color .2s;cursor:pointer}
+.stage.active{outline-color:var(--brass)}
+/* scale A is orange, scale B is purple: badge, frame, background, equation, buttons and text */
+#stageT{background:radial-gradient(120% 90% at 50% 30%,var(--tA1),var(--tA2));outline:2px solid color-mix(in srgb,var(--cA) 50%,transparent)}
+#stageB{background:radial-gradient(120% 90% at 50% 30%,var(--tB1),var(--tB2));outline:2px solid color-mix(in srgb,var(--cB) 50%,transparent)}
+#stageT.active{outline:3px solid var(--cA);box-shadow:0 0 0 4px color-mix(in srgb,var(--cA) 22%,transparent)}
+#stageB.active{outline:3px solid var(--cB);box-shadow:0 0 0 4px color-mix(in srgb,var(--cB) 22%,transparent)}
+#stageT .tag{background:var(--cA)!important;color:#fff!important}
+#stageB .tag{background:var(--cB)!important;color:#fff!important}
+#stageT .eq{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--cA) 55%,transparent)}
+#stageB .eq{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--cB) 55%,transparent)}
+#stageT .stagetag{color:var(--cA-ink)}#stageB .stagetag{color:var(--cB-ink)}
+.sT,.la{color:var(--cA-ink);font-weight:700}.sB,.lb{color:var(--cB-ink);font-weight:700}
+.act[data-dir="TB"]{border:2px solid var(--cB);background:var(--tB1)}
+.act[data-dir="BT"]{border:2px solid var(--cA);background:var(--tA1)}
+.act.nextmode[data-dir="TB"]{background:var(--cB);border-color:var(--cB);color:#fff}
+.act.nextmode[data-dir="BT"]{background:var(--cA);border-color:var(--cA);color:#fff}
+.tray[data-active="T"] .src{border-color:color-mix(in srgb,var(--cA) 60%,transparent);background:var(--tA1)}
+.tray[data-active="B"] .src{border-color:color-mix(in srgb,var(--cB) 60%,transparent);background:var(--tB1)}
+.walk .weq.wT small{color:var(--cA-ink);font-weight:700}.walk .weq.wB small{color:var(--cB-ink);font-weight:700}
+.walk .weq.wT.ch{border-color:var(--cA);box-shadow:0 0 0 2px color-mix(in srgb,var(--cA) 25%,transparent)}
+.walk .weq.wB.ch{border-color:var(--cB);box-shadow:0 0 0 2px color-mix(in srgb,var(--cB) 25%,transparent)}
+.stage .tag{position:absolute;left:10px;top:8px;font-size:11.5px;font-weight:600;color:var(--muted);background:rgba(245,248,250,.8);padding:2px 8px;border-radius:999px;z-index:5;pointer-events:none}
+
+.crop{position:relative}
+.world{position:absolute;left:0;top:0;width:1296px;height:1352px;transform-origin:0 0}
+.shadow{position:absolute;left:470px;top:1000px;width:380px;height:40px;border-radius:50%;background:radial-gradient(closest-side,rgba(20,30,40,.35),transparent)}
+.beam{position:absolute;left:100px;top:830px;width:1120px;height:36px;border-radius:18px;transform-origin:560px 18px;will-change:transform;
+  background:linear-gradient(#7a838b,#3b4248 42%,#1b1f23);box-shadow:0 10px 18px rgba(0,0,0,.22),inset 0 2px 0 rgba(255,255,255,.18)}
+.ss-post{position:absolute;left:632px;top:848px;width:56px;height:140px;background:linear-gradient(90deg,#1c2024,#58616a 40%,#2a2f34 70%,#15181b)}
+.ss-base{position:absolute;left:510px;top:984px;width:300px;height:36px;border-radius:12px 12px 5px 5px;background:linear-gradient(#5b636b,#262b30 40%,#121517);box-shadow:0 6px 10px rgba(0,0,0,.28)}
+.ss-hub{position:absolute;left:612px;top:800px;width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#7a838b,#2a2f34 60%,#121517);box-shadow:0 6px 12px rgba(0,0,0,.35);display:grid;place-items:center}
+.ss-hub i{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#b9c2c9 45%,#7b858d)}
+.pan{position:absolute;left:0;top:0;width:1296px;height:1352px;pointer-events:none;will-change:transform}
+.tray-back{position:absolute;top:744px;width:444px;height:30px;border-radius:15px;background:linear-gradient(#a54f12,#d0702a);opacity:.95}
+.tray-front{position:absolute;top:762px;width:470px;height:72px;z-index:60;pointer-events:none}
+.tray-front i{position:absolute;display:block}
+.tray-front .lip{left:-8px;right:-8px;top:0;height:22px;border-radius:11px;background:linear-gradient(#ffc27e,#f08a35 55%,#c9661c);box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 4px 6px rgba(0,0,0,.18)}
+.tray-front .face{left:0;right:0;top:20px;height:30px;clip-path:polygon(0 0,100% 0,92% 100%,8% 100%);background:linear-gradient(#e47a2c,#b85a17 70%,#8e4310)}
+.tray-front .tpost{left:50%;width:48px;margin-left:-24px;top:50px;height:22px;background:linear-gradient(90deg,#2a2f34,#5b636b 45%,#1c2024)}
+.items{position:absolute;inset:0}
+
+/* pieces, in world units */
+.it{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer}
+.it::after{content:"";position:absolute;inset:-10px}
+.it.ready{transition:left .42s cubic-bezier(.3,1.25,.5,1),top .42s cubic-bezier(.3,1.25,.5,1)}
+.ball,.neg .rb,.mini{width:48px;height:48px;border-radius:50%}
+.ball,.mini.g{background:radial-gradient(circle at 34% 28%,#f2fff4 0 4%,#a4e8b2 12%,#3fae5a 40%,#1d6b32 72%,#0b3517 100%);box-shadow:inset -3px -5px 9px rgba(0,40,10,.35),0 3px 5px rgba(0,0,0,.25)}
+.neg{width:48px;height:48px}
+.neg .rb,.mini.r{position:absolute;left:0;top:0;display:grid;place-items:center;background:radial-gradient(circle at 34% 28%,#ffe9e4 0 4%,#f39a8e 13%,#d24a3e 45%,#8a1f16 80%,#4e0f0a 100%);box-shadow:inset -4px -6px 10px rgba(60,0,0,.35),0 4px 6px rgba(0,0,0,.2)}
+.neg .rb span{font:600 21px/1 var(--f-math);color:#fff3ef;margin-top:-2px}
+.mini{position:absolute;pointer-events:none;opacity:0;transition:opacity .35s}
+.mini.on{opacity:1}
+.box{width:120px;height:105px}
+.box .lid{position:absolute;left:0;top:0;width:120px;height:18px;background:linear-gradient(#e2bd86,#c1905a);clip-path:polygon(9% 0,91% 0,100% 100%,0 100%);transition:opacity .5s}
+.box .front{position:absolute;left:0;top:16px;width:120px;height:89px;border-radius:2px 2px 4px 4px;display:grid;place-items:center;transition:background .5s,box-shadow .5s;
+  background:repeating-linear-gradient(0deg,rgba(90,50,15,0) 0 22px,rgba(90,50,15,.22) 22px 24px),linear-gradient(100deg,#c89a5f,#b07f45 55%,#94642f);
+  box-shadow:inset 0 0 0 3px rgba(80,45,12,.35),0 6px 8px rgba(0,0,0,.28)}
+.box .front span{font:italic 600 54px/1 var(--f-math);color:#3b230d;margin-top:-4px;transition:opacity .5s}
+.box.y .lid{background:linear-gradient(#a9c8ee,#5f8fc8)}
+.box.y .front{background:repeating-linear-gradient(0deg,rgba(15,40,80,0) 0 22px,rgba(15,40,80,.2) 22px 24px),linear-gradient(100deg,#6f9fd8,#3f72b4 55%,#2a5590);box-shadow:inset 0 0 0 3px rgba(15,40,80,.4),0 6px 8px rgba(0,0,0,.28)}
+.box.y .front span{color:#fff}
+.box.glass .front{background:linear-gradient(100deg,rgba(214,170,112,.25),rgba(150,104,52,.18));box-shadow:inset 0 0 0 4px rgba(110,66,20,.6)}
+.box.y.glass .front{background:linear-gradient(100deg,rgba(111,159,216,.25),rgba(42,85,144,.18));box-shadow:inset 0 0 0 4px rgba(30,70,130,.6)}
+.box.glass .front span{opacity:.15}.box.glass .lid{opacity:.35}
+.nbox{width:116px;height:80px}
+.nbox .crate{position:absolute;left:0;top:0;width:116px;height:80px;border-radius:3px;display:grid;place-items:center;transition:background .5s,box-shadow .5s;
+  background:repeating-linear-gradient(0deg,transparent 0 17px,rgba(70,10,5,.22) 17px 19px),linear-gradient(100deg,#e2685a,#c2402f 55%,#9c2d20);box-shadow:inset 0 0 0 3px rgba(90,15,8,.35),0 5px 7px rgba(0,0,0,.2)}
+.nbox .crate span{font:italic 600 44px/1 var(--f-math);color:#fff3ef;margin-top:-4px;transition:opacity .5s}
+.nbox.y .crate{background:repeating-linear-gradient(0deg,transparent 0 17px,rgba(10,20,60,.25) 17px 19px),linear-gradient(100deg,#e2685a,#c2402f 55%,#9c2d20);box-shadow:inset 0 0 0 4px #2A64A8,0 5px 7px rgba(0,0,0,.2)}
+.nbox.glass .crate{background:linear-gradient(100deg,rgba(226,104,90,.25),rgba(156,45,32,.18));box-shadow:inset 0 0 0 4px rgba(120,25,15,.55)}
+.nbox.glass .crate span{opacity:.15}
+.teth{position:absolute;bottom:100%;width:2px;height:var(--sl,60px);background:#4a4f55;transform-origin:50% 100%;pointer-events:none;animation:sway 3.6s ease-in-out infinite}
+.neg .teth{left:23px}.nbox .teth{left:57px}
+.bl{position:absolute;bottom:calc(100% + 6px);border-radius:50% 50% 46% 46%/56% 56% 44% 44%;
+  background:radial-gradient(circle at 32% 26%,#ffe1da 0 5%,#f3867a 16%,#d8443a 52%,#8e2118 100%);box-shadow:inset -6px -8px 14px rgba(80,0,0,.28)}
+.bl::after{content:"";position:absolute;left:50%;bottom:-8px;width:14px;height:10px;margin-left:-7px;background:#a92a1d;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.neg .bl{width:80px;height:92px;left:-39px}
+.nbox .bl{width:130px;height:146px;left:-64px}
+.it:nth-child(2n) .teth{animation-duration:4.3s;animation-delay:-1.5s}
+@keyframes sway{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
+.it.enter-down{animation:enterDown .5s cubic-bezier(.3,1.35,.5,1) both}
+.it.enter-up{animation:enterUp .6s cubic-bezier(.3,1.3,.5,1) both}
+@keyframes enterDown{from{transform:translateY(-160px);opacity:0}to{transform:none;opacity:1}}
+@keyframes enterUp{from{transform:translateY(90px) scale(.6);opacity:0}to{transform:none;opacity:1}}
+.it.inflate .bl{animation:inflate .6s cubic-bezier(.3,1.5,.5,1) both;transform-origin:50% 100%}
+@keyframes inflate{from{transform:scale(0)}to{transform:none}}
+.it.pop,.fwrap.pop{animation:pop .36s ease-out forwards;pointer-events:none}
+@keyframes pop{to{transform:scale(1.45);opacity:0}}
+.it.away,.fwrap.away{animation:away .9s ease-in forwards;pointer-events:none}
+@keyframes away{to{transform:translateY(-260px);opacity:0}}
+.fwrap{transform-origin:20px 20px}
+.fwrap.away{animation-name:awayS}
+@keyframes awayS{to{transform:translateY(-80px);opacity:0}}
+.it.share-away{animation:shareAway .7s ease-in forwards;pointer-events:none}
+@keyframes shareAway{to{transform:translateY(-200px) scale(.85);opacity:0}}
+.it.hint{animation:hintPulse 1s ease-in-out 2}
+@keyframes hintPulse{50%{filter:drop-shadow(0 0 14px rgba(168,121,31,.9))}}
+.flyer{position:fixed;left:0;top:0;z-index:50;pointer-events:none;filter:drop-shadow(0 10px 8px rgba(0,0,0,.22))}
+.flyer .it{position:absolute;left:0;top:0;pointer-events:none}
+.flyer .it::after{display:none}
+.zp{position:absolute;font:600 60px/1 var(--f-math);color:#1B232A;pointer-events:none;z-index:70;animation:zp 1s ease-out forwards}
+@keyframes zp{from{opacity:1}to{transform:translateY(-100px);opacity:0}}
+
+/* tray */
+.tray{display:grid;grid-template-columns:32px repeat(6,minmax(0,1fr)) 32px;gap:5px}
+.tbtn{border:1px solid var(--line);background:var(--panel);border-radius:12px;display:grid;place-items:center;cursor:pointer;padding:0;min-height:44px}
+.tbtn:disabled{opacity:.35;cursor:default}
+.src{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:1px;padding:3px 1px 4px;border-radius:12px;border:1px solid var(--line);background:var(--panel);cursor:pointer;min-height:54px}
+.src:active{background:var(--brass-soft)}
+.src b{font:500 17px/1 var(--f-math)}
+.src b i{font-style:italic}
+.src .ic{position:relative;width:100%;height:32px;pointer-events:none}
+.ic .it{position:absolute;left:50%;bottom:0;top:auto;transform:translateX(-50%) scale(var(--k));transform-origin:50% 100%;pointer-events:none}
+.ic .it::after{display:none}
+.ic .teth{animation:none;--sl:6px}
+.ic .neg .bl{width:40px;height:46px;left:-19px}
+.ic .nbox .bl{width:60px;height:68px;left:-29px}
+
+.actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;flex:none}
+.actions .act{min-height:40px;font:600 16px/1 var(--f-math);letter-spacing:.02em;white-space:nowrap}
+.actions .act.nextmode{font-family:var(--f-ui);font-size:15px}
+.actions.busy .act:not(.nextmode){opacity:.35;pointer-events:none}
+.stage .tag{left:8px!important;top:6px!important;width:30px;height:30px;padding:0!important;display:grid;place-items:center;font:700 17px/1 var(--f-ui)!important;border-radius:50%!important}
+.stage .eqrow{position:absolute;left:44px;right:44px;top:5px;z-index:7;pointer-events:none;min-height:30px;flex-wrap:wrap;row-gap:2px}
+.stage .eq{background:color-mix(in srgb,var(--panel) 88%,transparent);padding:1px 12px;border-radius:999px;font-size:22px}
+.stage .known{font-size:14px}
+.stagetag .vx{color:var(--c-x)}.stagetag .vy{color:var(--c-y)}
+.stagetag i{font:italic 600 14px/1 var(--f-math)}
+.stagetag{position:absolute;left:8px;right:8px;top:40px;text-align:center;font-size:11.5px;font-weight:600;color:#3d4a55;z-index:6;pointer-events:none;line-height:1.2}
+.stagebtns{top:58px!important}
+.btn{min-height:44px;padding:4px 8px;border-radius:12px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600;font-size:13px;line-height:1.2;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.pulse{animation:btnPulse 1.4s ease-in-out 3}
+@keyframes btnPulse{50%{box-shadow:0 0 0 6px var(--brass-soft)}}
+.extra{display:flex;flex-wrap:wrap;gap:6px}
+.extra .btn{flex:1 1 160px}
+.tip{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:5px 6px 5px 10px;font-size:13px;line-height:1.35;text-align:center;text-wrap:balance;height:98px;flex:none;display:flex;align-items:center;gap:6px}
+.tip.off{visibility:hidden}
+.tip #tip{flex:1;min-width:0;height:100%;display:flex;align-items:center;gap:8px}
+.tipbody{flex:1;min-width:0;max-height:100%;overflow-y:auto}
+.alg{font-family:var(--f-math);font-size:18px;line-height:1.25;text-align:center}
+.alg .rel{margin:0 .3em}
+.alg i{font-style:italic;font-weight:600}
+.alg .tx{color:var(--c-x)}.alg .ty{color:var(--c-y)}.alg .tp{color:var(--c-pos);font-weight:600}.alg .tn{color:var(--c-neg);font-weight:600}
+.alg.res{font-size:19px;font-weight:600}
+.work .alg{font-size:19px}.work .alg.res{font-size:20px}
+.alg.res::before{content:"so  ";font-family:var(--f-ui);font-size:12px;font-weight:600;color:var(--muted);white-space:pre}
+.tip .alg+.alg{margin-bottom:2px}
+.tip .say1{display:block;font-size:12px;line-height:1.3;color:var(--muted);margin-top:1px}
+.snext{flex:none;min-width:76px}
+.work{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 12px}
+.work .wh{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;margin-bottom:4px}
+.work ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column}
+.work li{padding:6px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+.work li:first-child{border-top:0}
+.work li small{font-size:12px;color:var(--muted);font-weight:600}
+.work li small i{font-family:var(--f-math)}
+.work li .alg{text-align:left}
+.work li.new{animation:wNew 1.2s ease-out}
+@keyframes wNew{from{background:var(--brass-soft)}to{background:transparent}}
+.walk .alg{background:var(--bg);border-radius:10px;padding:6px 10px;width:100%}
+.tip.hint{border-color:var(--brass);background:#FBF6EA}
+@media (prefers-color-scheme: dark){.tip.hint{background:#2a2518}}
+.tipx{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:20px;line-height:1;cursor:pointer;padding:0}
+.walk .wstep{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.walk .wlabel{font-size:15px;font-weight:600}
+.walk .weqs{display:flex;flex-direction:column;gap:6px;width:100%}
+.walk .weq{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--bg)}
+.walk .weq small{width:52px;text-align:left;font-size:11.5px;color:var(--muted);font-weight:600}
+.walk .weq.ch{border-color:var(--brass);box-shadow:0 0 0 2px var(--brass-soft)}
+.walk .eq{font-size:24px}
+.tip b{font-weight:700}
+.card{position:fixed;inset:0;background:rgba(10,15,20,.45);display:grid;place-items:center;z-index:80;padding:20px}
+.card .in{background:var(--panel);border-radius:22px;padding:22px 20px;max-width:340px;width:100%;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.card .in{max-height:calc(100dvh - 40px);overflow-y:auto}
+.card h2{margin:0;font-size:20px}
+.card .big{font:500 30px/1.2 var(--f-math)}
+.card .big i{font-style:italic;font-weight:600}
+.card p{margin:0;font-size:14px;color:var(--muted)}
+.card .row{display:flex;gap:8px}
+.storybar{flex:none;background:#FBF6EA;border:1.5px solid var(--brass);border-radius:14px;padding:6px 10px;font-size:13px;line-height:1.35;text-wrap:pretty}
+.storybar .stitle{font-weight:700;color:var(--brass)}
+.storybar .sq{font-weight:700}
+.storybar .skey{display:block;margin-top:3px;font-size:12.5px;color:var(--muted)}
+.storybar .skey i{font-family:var(--f-math);font-style:italic;font-weight:600;font-size:15px}
+.storybar.flash{animation:sbFlash 1s ease-in-out 2}
+@keyframes sbFlash{50%{box-shadow:0 0 0 5px var(--brass-soft)}}
+@media (prefers-color-scheme: dark){.storybar{background:#2a2518}}
+.tip .stitle{font-weight:700;color:var(--brass)}
+.tip .skey i{font-family:var(--f-math);font-style:italic;font-weight:600}
+#storyBtn.on{background:var(--brass-soft);border-color:var(--brass);color:var(--ink)}
+.card .sans{color:var(--ink);font-weight:600}
+.help ul{margin:0;padding-left:1.2em;text-align:left;font-size:14px;display:flex;flex-direction:column;gap:6px}
+/* number-line view */
+/* the working-out panel takes the tip's place once the number line is solved */
+.nlwork{display:none;background:var(--panel);border:1.5px solid var(--good);border-radius:14px;padding:8px 12px 10px;margin:8px auto 0;max-width:560px;flex:none}
+.nlwork.on{display:block}
+.nlwork .wh3{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:14px;color:var(--good);margin-bottom:4px}
+.nlwork .wh3 b{font:600 20px/1 var(--f-math);color:var(--ink)}
+.nlwork .wans{text-align:center;font-size:13.5px;font-weight:600;margin:2px 0 6px}
+.nlwork .wcols{display:flex;gap:8px;justify-content:center}
+.nlwork .wcol{flex:1;min-width:0;background:var(--bg);border-radius:10px;padding:4px 6px}
+.nlwork .wcol small{display:block;text-align:center;font-weight:700;font-size:12px}
+.nlwork .wl{font-family:var(--f-math);font-size:18px;line-height:1.4;text-align:center;white-space:nowrap}
+.nlwork .wl.last{font-weight:600;color:var(--good)}
+.nlwork .wl i{font-style:italic;font-weight:600}
+.nlwork .wl .vx{color:var(--c-x)}.nlwork .wl .vy{color:var(--c-y)}.nlwork .wl .vn{color:var(--c-neg)}
+.nlwork .wfoot{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:8px;font-size:12.5px;color:var(--muted)}
+.nlwork .wfoot .btn{min-height:40px;padding:4px 14px}
+@media (max-width:400px){.nlwork{padding:8px 8px 10px}.nlwork .wcols{gap:6px}.nlwork .wcol{padding:4px 3px}.nlwork .wl{font-size:15.5px}}
+body.line .tip.gone,.tip.gone{display:none}
+body.worked .app{height:auto;min-height:100vh;min-height:100dvh;overflow:visible}
+body.line .app{height:auto;min-height:100vh;min-height:100dvh;overflow:visible}
+@media (max-width:380px){.guessbar .gl{display:none}.guessbar{gap:6px}}
+
+/* each side of the equation has its own colour, matching its row on the number line */
+:root{--sideL:#FBE7A6;--sideR:#CDEDE7}
+@media (prefers-color-scheme: dark){:root{--sideL:#4d421d;--sideR:#1c4642}}
+.sideL,.side[data-side="L"]{background:var(--sideL);border-radius:8px;padding:0 .25em}
+.sideR,.side[data-side="R"]{background:var(--sideR);border-radius:8px;padding:0 .25em}
+.nlwrap{position:absolute;left:0;right:0;bottom:2px;height:108px;display:none;z-index:4}
+body.line .nlwrap{display:block;position:relative;bottom:auto;margin-top:40px}
+body.line.story .nlwrap{margin-top:0}
+body.line .nlwrap{margin-top:2px!important}
+body.line .stage .eqrow{position:relative;left:auto;right:auto;top:auto;margin:5px 44px 0;min-height:34px}
+body.line .stagetag{position:relative;left:auto;right:auto;top:auto;margin:3px 8px 0}
+body.line .scale,body.line .stage{flex:none;min-height:0}
+body.line .stage{cursor:default}
+body.line .actions,body.line .tray,body.line .stagebtns{display:none!important}
+body.line .crop{display:none}
+body.line .flyer{display:none}
+.nlwrap svg{display:block;width:100%;height:100%;touch-action:none;overflow:visible}
+.nl-seg{cursor:pointer}
+.nl-h{cursor:ew-resize}
+.guessbar{display:none;flex:none;align-items:center;justify-content:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px 8px;font-size:13px}
+body.line .guessbar{display:flex}
+.guessbar .gl{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.gstep{display:flex;align-items:center;gap:3px;font:500 18px/1 var(--f-math)}
+.gstep button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--bg);cursor:pointer;padding:0;font:600 17px/1 var(--f-ui)}
+.gstep button:disabled{opacity:.3;cursor:default}
+.gstep i{font-style:italic;font-weight:600}
+.gstep .gv{min-width:44px;text-align:center;white-space:nowrap}
+.gstep.lock .gv b{color:var(--good)}
+.gstat{font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+.gstat .ok{color:var(--good)}.gstat .no{color:var(--warn)}
+@media (prefers-reduced-motion: reduce){.teth,.it.enter-down,.it.enter-up,.it.inflate .bl,.btn.pulse{animation:none}.it.ready{transition:none}}
+</style></head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">Algebra Scales</div>
+    <div class="lvl"><button id="prev" aria-label="Previous pair">‹</button><span id="lvlLabel">1/8</span><button id="next" aria-label="Next pair">›</button></div>
+    <button class="ibtn" id="storyBtn" aria-label="Story problems" title="Story problems"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.5C4.5 4 8 4 12 6c4-2 7.5-2 10-.5V19c-2.5-1.5-6-1.5-10 .5-4-2-7.5-2-10-.5z"/><path d="M12 6v13.5"/></svg></button>
+    <button class="ibtn" id="sndBtn" aria-pressed="true" aria-label="Sound"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16.5 9a4 4 0 0 1 0 6"/></svg></button>
+    <button class="ibtn" id="hintBtn" aria-label="Hint"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></button>
+    <button class="ibtn" id="helpBtn" aria-label="How it works" style="font-weight:700">?</button>
+  </header>
+
+  <div class="storybar" id="storyBar" hidden></div>
+  <section class="scale" id="scaleT">
+    <div class="stage" id="stageT" aria-label="Scale A"><span class="tag">A</span><div class="eqrow"><div class="eq" id="eqT"></div><span class="known" id="knT" hidden></span></div><div class="stagetag" id="tagT"></div><div class="stagebtns" id="sbT"></div><div class="crop"><div class="world"></div></div></div>
+  </section>
+  <div class="actions" id="actions">
+    <button class="btn act" data-op="take" data-dir="TB" aria-label="Take scale A away from scale B"><span class="lb">B</span>−<span class="la">A</span> <span class="lb">▼</span></button>
+    <button class="btn act" data-op="take" data-dir="BT" aria-label="Take scale B away from scale A"><span class="la">A</span>−<span class="lb">B</span> <span class="la">▲</span></button>
+    <button class="btn act" data-op="add" data-dir="TB" aria-label="Add scale A to scale B"><span class="la">A</span>+<span class="lb">B</span> <span class="lb">▼</span></button>
+    <button class="btn act" data-op="add" data-dir="BT" aria-label="Add scale B to scale A"><span class="lb">B</span>+<span class="la">A</span> <span class="la">▲</span></button>
+  </div>
+  <section class="scale" id="scaleB">
+    <div class="stage" id="stageB" aria-label="Scale B"><span class="tag">B</span><div class="eqrow"><div class="eq" id="eqB"></div><span class="known" id="knB" hidden></span></div><div class="stagetag" id="tagB"></div><div class="stagebtns" id="sbB"></div><div class="crop"><div class="world"></div></div></div>
+  </section>
+
+  <div class="guessbar" id="guessBar"><span class="gl">Guess</span>
+    <span class="gstep" data-v="x"><button data-d="-1" aria-label="Smaller x">−</button><span class="gv"><i style="color:var(--c-x)">x</i> = <b>1</b></span><button data-d="1" aria-label="Bigger x">+</button></span>
+    <span class="gstep" data-v="y"><button data-d="-1" aria-label="Smaller y">−</button><span class="gv"><i style="color:var(--c-y)">y</i> = <b>1</b></span><button data-d="1" aria-label="Bigger y">+</button></span>
+    <span class="gstat" id="gStat"></span></div>
+  <div class="tray" id="tray">
+    <button class="tbtn" id="undoBtn" aria-label="Undo" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+    <button class="src" data-type="ball" aria-label="Add a ball to both sides"><span class="ic"><span class="it ball" style="--k:.5"></span></span><b>+1</b></button>
+    <button class="src" data-type="neg" aria-label="Add a balloon ball to both sides"><span class="ic"><span class="it neg" style="--k:.5"><span class="rb"><span>−1</span></span><span class="teth"><i class="bl"></i></span></span></span><b>−1</b></button>
+    <button class="src" data-type="x" aria-label="Add an x box to both sides"><span class="ic"><span class="it box" style="--k:.3"><i class="lid"></i><span class="front"><span>x</span></span></span></span><b style="color:var(--c-x)"><i>x</i></b></button>
+    <button class="src" data-type="nx" aria-label="Add a balloon x box to both sides"><span class="ic"><span class="it nbox" style="--k:.28"><span class="crate"><span>−x</span></span><span class="teth"><i class="bl"></i></span></span></span><b style="color:var(--c-x)">−<i>x</i></b></button>
+    <button class="src" data-type="y" aria-label="Add a y box to both sides"><span class="ic"><span class="it box y" style="--k:.3"><i class="lid"></i><span class="front"><span>y</span></span></span></span><b style="color:var(--c-y)"><i>y</i></b></button>
+    <button class="src" data-type="ny" aria-label="Add a balloon y box to both sides"><span class="ic"><span class="it nbox y" style="--k:.28"><span class="crate"><span>−y</span></span><span class="teth"><i class="bl"></i></span></span></span><b style="color:var(--c-y)">−<i>y</i></b></button>
+    <button class="tbtn" id="resetBtn" aria-label="Start this pair again"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+  </div>
+
+  <div class="tip" id="tipBox" role="status"><div id="tip"></div><button class="tipx" id="tipClose" aria-label="Close the tip" title="Close">×</button></div>
+  <div class="nlwork" id="nlWork" aria-live="polite"></div>
+</div>
+<section class="work" id="work" aria-label="Working"><div class="wh">Working</div><ol id="workList"></ol></section>
+<div class="card" id="card" hidden><div class="in" id="cardIn"></div></div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* number-line view state: the bars' lengths are the child's guesses until a value is found */
+let lineMode=false,guess={x:1,y:1},nlRange=null,nlDrag=null,guessWin='';
+
+/* ---------- equation pairs (top, bottom) ---------- */
+const P=(o)=>Object.assign({ball:0,neg:0,x:0,nx:0,y:0,ny:0},o);
+const LEVELS=[
+ {x:2,y:3,T:{L:P({x:1,y:1}),R:P({ball:5})},B:{L:P({x:1,y:2}),R:P({ball:8})},hint:'Both scales have one x box. Tap B−A ▼ to take scale A away from scale B. <b>Why?</b> The x boxes cancel out, so scale B is left with y boxes only, and one unknown can be found.'},
+ {x:3,y:4,T:{L:P({x:1,y:1}),R:P({ball:7})},B:{L:P({x:2,y:1}),R:P({ball:10})},hint:'Both scales have one y box. Tap B−A ▼ to take scale A away from scale B. <b>Why?</b> The y boxes cancel out, so scale B is left with x boxes only, and then it tells you x.'},
+ {x:3,y:2,T:{L:P({x:1,y:2}),R:P({ball:7})},B:{L:P({x:1,y:4}),R:P({ball:11})},hint:'Both scales have one x box. Tap B−A ▼ to take scale A away from scale B. <b>Why?</b> The x boxes cancel, leaving only y boxes on scale B. Then divide both sides by the number of y boxes to find one y.'},
+ {x:2,y:3,T:{L:P({x:2,y:1}),R:P({ball:7})},B:{L:P({x:2,y:3}),R:P({ball:13})},hint:'Both scales have two x boxes. Tap B−A ▼ to take scale A away from scale B. <b>Why?</b> Two x boxes take away two x boxes is nothing, so scale B is left with y boxes only.'},
+ {x:4,y:2,T:{L:P({x:1,y:1}),R:P({ball:6})},B:{L:P({x:1,ny:1}),R:P({ball:2})},hint:'Scale A has a y box and scale B has a balloon y box. Tap A+B ▼ to add scale A to scale B. <b>Why?</b> y and −y make 0, so scale B is left with x boxes only.'},
+ {x:4,y:2,T:{L:P({x:1,ny:1}),R:P({ball:2})},B:{L:P({x:1,y:2}),R:P({ball:8})},hint:'Both scales have one x box. Tap B−A ▼ to take scale A away from scale B. <b>Why?</b> The x boxes cancel. Taking away a balloon y box is the same as adding a y box, so scale B is left with y boxes only.'},
+ {x:3,y:2,T:{L:P({x:1,y:1}),R:P({ball:5})},B:{L:P({x:3,y:1}),R:P({ball:11})},hint:'Both scales have one y box. Tap B−A ▼ to take scale A away from scale B. <b>Why?</b> The y boxes cancel, leaving only x boxes on scale B. Then divide both sides by the number of x boxes to find one x.'},
+ {x:3,y:2,T:{L:P({x:2,y:1}),R:P({ball:8})},B:{L:P({x:1,ny:1}),R:P({ball:1})},hint:'Scale A has a y box and scale B has a balloon y box. Tap B+A ▲ to add scale B to scale A. <b>Why?</b> y and −y make 0, so scale A is left with x boxes only.'},
+ /* story problems, simplest first */
+ {x:4,y:3,T:{L:P({x:1,y:1}),R:P({ball:7})},B:{L:P({x:2,y:1}),R:P({ball:11})},hint:'You both have 1 drink, and you have 1 more popcorn. Tap B−A ▼ to take scale A away from scale B. <b>Why?</b> The drinks cancel out, so what is left is the price of that extra popcorn.',
+  story:{icon:'🍿',text:'At the cinema, your friend pays £7 for 1 popcorn and 1 drink. You pay £11 for 2 popcorns and 1 drink.',x:'one popcorn (£)',y:'one drink (£)',tags:{T:'Friend: 1 popcorn + 1 drink',B:'You: 2 popcorns + 1 drink'},q:'How much is one popcorn, and how much is one drink?',ans:'A popcorn costs £{x} and a drink costs £{y}.'}},
+ {x:4,y:2,T:{L:P({x:1,y:2}),R:P({ball:8})},B:{L:P({x:2,y:2}),R:P({ball:12})},hint:'Both families have 2 children. Tap B−A ▼ to take scale A away from scale B. <b>Why?</b> The children cancel out, so the difference in price is one adult ticket.',
+  story:{icon:'🏊',text:'At the swimming pool, 1 adult and 2 children pay £8. Another family of 2 adults and 2 children pays £12.',x:'one adult ticket (£)',y:'one child ticket (£)',tags:{T:'1 adult + 2 children',B:'2 adults + 2 children'},q:'How much is one adult ticket, and how much is one child ticket?',ans:'An adult ticket costs £{x} and a child ticket costs £{y}.'}},
+ {x:4,y:3,T:{L:P({x:1,y:1}),R:P({ball:7})},B:{L:P({x:1,y:3}),R:P({ball:13})},hint:'Both have one pen. Tap B−A ▼ to take scale A away from scale B. <b>Why?</b> The pens cancel out, so the difference is 2 notebooks. Then divide both sides by 2 to find one notebook.',
+  story:{icon:'🖊️',text:'A pen and a notebook cost £7. A pen and 3 notebooks cost £13.',x:'one pen (£)',y:'one notebook (£)',tags:{T:'1 pen + 1 notebook',B:'1 pen + 3 notebooks'},q:'How much is one pen, and how much is one notebook?',ans:'A pen costs £{x} and a notebook costs £{y}.'}},
+ {x:4,y:2,T:{L:P({x:2,y:1}),R:P({ball:10})},B:{L:P({x:2,y:3}),R:P({ball:14})},hint:'Both orders have 2 sandwiches. Tap B−A ▼ to take scale A away from scale B. <b>Why?</b> The sandwiches cancel out, so the difference is 2 juices. Then divide both sides by 2.',
+  story:{icon:'🥪',text:'2 sandwiches and 1 juice cost £10. 2 sandwiches and 3 juices cost £14.',x:'one sandwich (£)',y:'one juice (£)',tags:{T:'2 sandwiches + 1 juice',B:'2 sandwiches + 3 juices'},q:'How much is one sandwich, and how much is one juice?',ans:'A sandwich costs £{x} and a juice costs £{y}.'}},
+ {x:5,y:2,T:{L:P({x:2,y:1}),R:P({ball:12})},B:{L:P({x:1,y:1}),R:P({ball:7})},hint:'Scale A has one more big pot than scale B. Tap A−B ▲ to take scale B away from scale A. <b>Why?</b> The small pots cancel out, so what is left is the weight of one big pot.',
+  story:{icon:'🪴',text:'2 big plant pots and 1 small pot weigh 12 kg. 1 big pot and 1 small pot weigh 7 kg.',x:'one big pot (kg)',y:'one small pot (kg)',tags:{T:'2 big + 1 small',B:'1 big + 1 small'},q:'How much does one big pot weigh, and how much does one small pot weigh?',ans:'A big pot weighs {x} kg and a small pot weighs {y} kg.'}},
+ {x:7,y:4,T:{L:P({x:1,y:1}),R:P({ball:11})},B:{L:P({x:1,ny:1}),R:P({ball:3})},hint:'Scale A has Ben\'s box and scale B has his balloon box. Tap A+B ▼ to add scale A to scale B. <b>Why?</b> Ben and −Ben make 0, so what is left is 2 of Ana.',
+  story:{icon:'🎂',text:'Ana is 3 years older than her brother Ben. Their ages add up to 11.',x:'Ana\'s age',y:'Ben\'s age',tags:{T:'Ana + Ben = 11',B:'Ana − Ben = 3'},q:'How old is Ana, and how old is Ben?',ans:'Ana is {x} and Ben is {y}.'}},
+];
+const NCORE=LEVELS.findIndex(l=>l.story),NSTORY=LEVELS.length-NCORE;
+let lastCore=0;
+function storyHTML(L){const st=L.story,n=LEVELS.indexOf(L)-NCORE+1;
+  return `<span class="stitle">${st.icon} Story ${n}</span> ${st.text}${st.q?` <span class="sq">${st.q}</span>`:''}`}
+/* scale label with the variable after each item: "1 popcorn (x) + 1 drink (y)" */
+function tagHTML(t){const m=t.match(/^(.*?)( [+−] )(.*?)( = .*)?$/);if(!m)return t;
+  return `${m[1]} <span class="vx">(<i>x</i>)</span>${m[2]}${m[3]} <span class="vy">(<i>y</i>)</span>${m[4]||''}`}
+const TYPES=['x','y','nx','ny','ball','neg'];
+const OPP={ball:'neg',neg:'ball',x:'nx',nx:'x',y:'ny',ny:'y'};
+const isBox=t=>t==='x'||t==='y'||t==='nx'||t==='ny';
+const isNeg=t=>t==='neg'||t==='nx'||t==='ny';
+const VAR=t=>t==='x'||t==='nx'?'x':t==='y'||t==='ny'?'y':null;
+const SIZE={ball:[48,48],neg:[48,48],x:[120,105],y:[120,105],nx:[116,80],ny:[116,80]};
+const HTML={ball:'',neg:'<span class="rb"><span>−1</span></span><span class="teth"><i class="bl"></i></span>',
+  x:'<i class="lid"></i><span class="front"><span>x</span></span>',y:'<i class="lid"></i><span class="front"><span>y</span></span>',
+  nx:'<span class="crate"><span>−x</span></span><span class="teth"><i class="bl"></i></span>',ny:'<span class="crate"><span>−y</span></span><span class="teth"><i class="bl"></i></span>'};
+const CLS={ball:'ball',neg:'neg',x:'box',y:'box y',nx:'nbox',ny:'nbox y'};
+const CX={L:306,R:1015},BACK=768,FRONT=778,BALLOON_Y=530,MAXROW=8;
+
+/* ---------- sound ---------- */
+let AC=null,soundOn=true;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f0,f1,dur,type,vol,delay){if(!soundOn)return;const a=ac();if(!a)return;const t=a.currentTime+(delay||0)/1000;
+  const o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol||.2,t+.012);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur+.02)}
+const sPop=d=>tone(520,1100,.12,'sine',.18,d);
+const sThunk=d=>tone(180,70,.16,'triangle',.25,d);
+const sWhistle=d=>tone(500,1300,.5,'sine',.05,d);
+const sDing=d=>{tone(660,660,.25,'sine',.12,d);tone(990,990,.35,'sine',.1,(d||0)+120)};
+
+/* ---------- scales ---------- */
+let uid=1;
+function makeScale(id){
+  const stage=$('stage'+id),world=stage.querySelector('.world');
+  const tray=(side,cx)=>`<div class="pan" data-side="${side}"><div class="tray-back" style="left:${cx-222}px"></div><div class="items"></div><div class="tray-front" style="left:${cx-235}px"><i class="lip"></i><i class="face"></i><i class="tpost"></i></div></div>`;
+  world.innerHTML=`<div class="shadow"></div><div class="ss-post"></div><div class="ss-base"></div><div class="beam"></div><div class="ss-hub"><i></i></div>${tray('L',306)}${tray('R',1015)}`;
+  const pans={L:world.querySelector('.pan[data-side="L"]'),R:world.querySelector('.pan[data-side="R"]')};
+  return {id,stage,world,crop:stage.querySelector('.crop'),beam:world.querySelector('.beam'),pans,
+    layers:{L:pans.L.querySelector('.items'),R:pans.R.querySelector('.items')},
+    sides:{L:[],R:[]},els:new Map(),angle:0,vel:0,target:0,raf:0,last:0};
+}
+const SC={T:makeScale('T'),B:makeScale('B')};
+let s=.3;
+function fit(){let m=1e9;for(const k in SC){const st=SC[k].stage;m=Math.min(m,st.clientWidth/1200,st.clientHeight/660)}s=Math.max(.08,m);
+  for(const k in SC){const st=SC[k].stage,ox=(st.clientWidth-1200*s)/2,oy=st.clientHeight-660*s;
+    SC[k].world.style.transform=`translate(${ox}px,${oy}px) scale(${s}) translate(-60px,-380px)`}
+  if(lineMode)drawLines()}
+{const ro=new ResizeObserver(fit);ro.observe(SC.T.stage);ro.observe(SC.B.stage);fit()}
+
+function counts(arr){const c={ball:0,neg:0,x:0,nx:0,y:0,ny:0};arr.forEach(i=>c[i.type]++);return c}
+function weight(arr){const c=counts(arr),L=LEVELS[lvl];return c.ball-c.neg+L.x*(c.x-c.nx)+L.y*(c.y-c.ny)}
+function build(spec){const a=[];TYPES.forEach(t=>{for(let i=0;i<(spec[t]||0);i++)a.push({id:uid++,type:t})});return a}
+
+/* layout: boxes in rows at the back, each row resting on the one below; balls in rows at the front, each row resting on the one below */
+function rowsOf(list,maxW,gap){const out=[];let r=[],w=0;list.forEach(i=>{const iw=SIZE[i.type][0];if(r.length&&w+gap+iw>maxW){out.push(r);r=[];w=0}w+=(r.length?gap:0)+iw;r.push(i)});if(r.length)out.push(r);return out}
+function layout(arr,cx){
+  const order=t=>TYPES.indexOf(t);
+  const B=arr.filter(i=>isBox(i.type)).sort((a,b)=>order(a.type)-order(b.type));
+  const F=arr.filter(i=>!isBox(i.type)).sort((a,b)=>order(a.type)-order(b.type));
+  const pos={},z={};let bottom=BACK,r=0,prevW=1e9;
+  let rows=rowsOf(B,420,8);
+  rows.forEach(row=>{const w=row.reduce((a,i)=>a+SIZE[i.type][0],0)+8*(row.length-1);let x=cx-w/2;const hh=Math.max(...row.map(i=>SIZE[i.type][1]));
+    row.forEach(i=>{const [iw,ih]=SIZE[i.type];pos[i.id]=[x,bottom-ih];z[i.id]=1+r;x+=iw+8});bottom-=hh-3;r++});
+  let n=F.length,idx=0,cap=Math.min(MAXROW,n),y=FRONT,rr=0;
+  while(idx<n){const c=Math.min(cap,n-idx),w=c*51-3;for(let k=0;k<c;k++){const it=F[idx++];pos[it.id]=[cx-w/2+k*51,y-48];z[it.id]=40-rr}
+    cap=Math.max(1,c-1);y-=44;rr++}
+  return {pos,z};
+}
+function makeEl(item){const e=document.createElement('div');e.className='it '+CLS[item.type];e.innerHTML=HTML[item.type];e.dataset.id=item.id;return e}
+function tether(e,type,y,n){if(type!=='neg'&&type!=='nx'&&type!=='ny')return;const bh=type==='neg'?92:146,st=[0,-60,-30][n%3];
+  e.style.setProperty('--sl',Math.max(24,y-(BALLOON_Y+st+bh/2+6))+'px')}
+
+function render(sc,opts){
+  opts=opts||{};
+  for(const side of ['L','R']){
+    const {pos,z}=layout(sc.sides[side],CX[side]);let nb=0;
+    sc.sides[side].forEach(item=>{
+      let e=sc.els.get(item.id);const [fx,fy]=pos[item.id];const tn=isNeg(item.type)&&item.type!=='ball'?nb++:0;
+      if(!e){e=makeEl(item);e.dataset.side=side;e.addEventListener('click',ev=>{ev.stopPropagation();tapPiece(sc,item.id)});
+        sc.els.set(item.id,e);sc.layers[side].appendChild(e);e.style.zIndex=z[item.id];tether(e,item.type,fy,tn);
+        const sp=item.spawn;
+        if(sp){delete item.spawn;e.style.left=sp[0]+'px';e.style.top=sp[1]+'px';if(isNeg(item.type)&&!RM)e.classList.add('inflate');
+          requestAnimationFrame(()=>requestAnimationFrame(()=>{e.classList.add('ready');e.style.left=fx+'px';e.style.top=fy+'px'}))}
+        else{e.style.left=fx+'px';e.style.top=fy+'px';
+          if(!RM&&!item.quiet)e.classList.add(isNeg(item.type)?'enter-up':'enter-down');delete item.quiet;
+          requestAnimationFrame(()=>requestAnimationFrame(()=>e.classList.add('ready')))}
+      }else{e.style.zIndex=z[item.id];e.style.left=fx+'px';e.style.top=fy+'px';tether(e,item.type,fy,tn)}
+    });
+  }
+  const live=new Set([...sc.sides.L,...sc.sides.R].map(i=>i.id));
+  sc.els.forEach((e,id)=>{if(!live.has(id)){if(!e.classList.contains('pop')&&!e.classList.contains('away')&&!e.classList.contains('share-away'))e.remove();sc.els.delete(id)}});
+  const d=weight(sc.sides.R)-weight(sc.sides.L);
+  sc.target=d===0?0:Math.sign(d)*Math.min(12,3+Math.abs(d)*1.2);kick(sc);
+  drawLine(sc);
+  if(!opts.quietUI)updateUI();
+}
+
+/* tilt physics: the trays stay level and ride on the ends of the beam */
+const RL=354,RR=355;
+function apply(sc){const r=sc.angle*Math.PI/180,sn=Math.sin(r),cs=Math.cos(r);
+  sc.beam.style.transform=`rotate(${sc.angle}deg)`;
+  sc.pans.L.style.transform=`translate(${RL*(1-cs)}px,${-RL*sn}px)`;
+  sc.pans.R.style.transform=`translate(${-RR*(1-cs)}px,${RR*sn}px)`}
+function kick(sc){if(RM){sc.angle=sc.target;apply(sc);return}if(sc.raf)return;
+  const step=t=>{const dt=Math.min(.033,(t-(sc.last||t))/1000);sc.last=t;sc.vel+=(-55*(sc.angle-sc.target)-7*sc.vel)*dt;sc.angle+=sc.vel*dt;apply(sc);
+    if(Math.abs(sc.angle-sc.target)<.01&&Math.abs(sc.vel)<.01){sc.angle=sc.target;apply(sc);sc.raf=0;sc.last=0;return}sc.raf=requestAnimationFrame(step)};
+  sc.raf=requestAnimationFrame(step)}
+
+/* ---------- state ---------- */
+let lvl=0,active='B',dir='TB',known={},undo=[],busy=false,doneShown=false,spent=null;
+try{const v=parseInt(localStorage.getItem('as2-lvl'));if(v>=0&&v<LEVELS.length)lvl=v}catch(e){}
+function snap(){return JSON.stringify({T:SC.T.sides,B:SC.B.sides,known,log,spent})}
+function pushUndo(){undo.push(snap());if(undo.length>60)undo.shift();$('undoBtn').disabled=false}
+function restore(str){const o=JSON.parse(str);for(const k of ['T','B']){const sc=SC[k];sc.els.forEach(e=>e.remove());sc.els.clear();
+    sc.sides={L:o[k].L.map(i=>({...i,quiet:true})),R:o[k].R.map(i=>({...i,quiet:true}))};render(sc,{quietUI:true})}
+  known=o.known;log=o.log||log;spent=o.spent||null;drawWork();updateUI()}
+function load(i){
+  if(busy)cancelMove();
+  lvl=i;try{localStorage.setItem('as2-lvl',i)}catch(e){}
+  const L=LEVELS[i];known={};guess={x:1,y:1};guessWin='';hideLineWork(false);nlRange=null;undo=[];busy=false;doneShown=false;spent=null;$('undoBtn').disabled=true;$('card').hidden=true;
+  for(const k of ['T','B']){const sc=SC[k];sc.els.forEach(e=>e.remove());sc.els.clear();sc.sides={L:build(L[k].L),R:build(L[k].R)};sc.angle=0;sc.vel=0;render(sc,{quietUI:true})}
+  $('lvlLabel').textContent=L.story?`📖${i-NCORE+1}/${NSTORY}`:`${i+1}/${NCORE}`;$('prev').disabled=i===0;$('next').disabled=i===LEVELS.length-1;
+  if(!L.story)lastCore=i;$('storyBtn').classList.toggle('on',!!L.story);
+  $('tagT').innerHTML=L.story?tagHTML(L.story.tags.T):'';$('tagB').innerHTML=L.story?tagHTML(L.story.tags.B):'';
+  log=[{k:'start',n:1,...eqs()}];drawWork();idleHinted=false;lastAct=Date.now();
+  setActive('B');updateUI();
+  $('storyBar').hidden=!L.story;$('storyBar').innerHTML=L.story?storyHTML(L):'';
+  document.body.classList.toggle('story',!!L.story);
+  if(lineMode)setTip(L.story?'Read the story above. Drag the ◀▶ arrows on the bars until both rows meet on both scales.':'Drag the ◀▶ arrows on the <b style="color:var(--c-x)">x</b> and <b style="color:var(--c-y)">y</b> bars until the yellow and teal rows end at the same point on both scales.');
+  else if(L.story){setTip('Read the story above. Each scale shows one sentence of it. Find what <b style="color:var(--c-x)">x</b> and <b style="color:var(--c-y)">y</b> are.');lastAct=Date.now()+15000}
+  else setTip('Each scale is level, so each one is a true equation. Find what one <b style="color:var(--c-x)">x</b> box and one <b style="color:var(--c-y)">y</b> box weigh.');
+}
+function setActive(k){active=k;$('tray').dataset.active=k;SC.T.stage.classList.toggle('active',k==='T');SC.B.stage.classList.toggle('active',k==='B')}
+function colourAB(h){return String(h).replace(/(B−A ▼|A−B ▲|A\+B ▼|B\+A ▲)/g,m=>m.replace(/[AB]/g,c=>`<span class="${c==='A'?'la':'lb'}">${c}</span>`).replace(/[▼▲]/,a=>`<span class="${a==='▼'?'lb':'la'}">${a}</span>`))
+    .replace(/([Ss])cale (A|B)\b/g,(m,S,c)=>`${S}cale <b class="${c==='A'?'sT':'sB'}">${c}</b>`)}
+function setTip(h,isHint){$('tip').innerHTML=`<div class="tipbody">${colourAB(h)}</div>`;$('tipBox').classList.remove('off');$('tipClose').hidden=false;$('tipBox').classList.toggle('hint',!!isHint)}
+/* a demonstration step: show the algebra so far and wait for Next */
+function gate(lines,caption,btn){return new Promise(res=>{
+  if(btn){setTip(lines.map(l=>`<div class="alg${l.res?' res':''}">${l.h}</div>`).join('')+(caption?`<span class="say1">${caption}</span>`:''));$('tipClose').hidden=true;
+    if(!btn.dataset.label)btn.dataset.label=btn.innerHTML;btn.innerHTML='Next ▶';btn.classList.add('primary','nextmode');btn.id=btn.id||'stepNext';
+    const old=btn.onclick,my=epoch;btn._old=old;btn.onclick=()=>{btn.onclick=old;delete btn._old;if(my===epoch)res()};try{btn.focus({preventScroll:true})}catch(e){}return}
+  setTip(lines.map(l=>`<div class="alg${l.res?' res':''}">${l.h}</div>`).join('')+(caption?`<span class="say1">${caption}</span>`:''));
+  $('tip').insertAdjacentHTML('beforeend','<button class="btn primary snext" id="stepNext">Next</button>');
+  $('tipClose').hidden=true;const b=$('stepNext');b.onclick=()=>{b.remove();res()};try{b.focus({preventScroll:true})}catch(e){}})}
+
+/* ---------- step log, for the walk-through ---------- */
+let log=[];
+const SCN=k=>`<b class="s${k}">${k==='T'?'A':'B'}</b>`;
+const NAME={ball:['ball','balls'],neg:['balloon ball','balloon balls'],x:['<i>x</i> box','<i>x</i> boxes'],y:['<i>y</i> box','<i>y</i> boxes'],
+  nx:['balloon <i>x</i> box','balloon <i>x</i> boxes'],ny:['balloon <i>y</i> box','balloon <i>y</i> boxes']};
+function eqs(){return {T:eqHTML(SC.T),B:eqHTML(SC.B)}}
+function stepLabel(st){const nm=NAME[st.t]?NAME[st.t][st.n>1?1:0]:'';
+  switch(st.k){case 'start':return 'The two starting equations';
+    case 'off':return `Take ${st.n} ${nm} off both sides of scale ${SCN(st.sc)}`;
+    case 'add':return `Add ${st.n} ${nm} to both sides of scale ${SCN(st.sc)}`;
+    case 'take':return `Take scale ${SCN(st.from)} from scale ${SCN(st.sc)}`;
+    case 'addsc':return `Add scale ${SCN(st.from)} to scale ${SCN(st.sc)}`;
+    case 'share':return `Divide both sides of scale ${SCN(st.sc)} by ${st.g}`;
+    case 'put':return `Put <i>${st.v}</i> = ${st.val} into scale ${SCN(st.sc)}`}return ''}
+function unNext(btn){if(!btn)return;if(btn._old){btn.onclick=btn._old;delete btn._old}btn.innerHTML=btn.dataset.label||btn.innerHTML;delete btn.dataset.label;btn.classList.remove('primary','nextmode');if(btn.id==='stepNext')btn.removeAttribute('id')}
+function cloneSides(){const c=a=>a.map(i=>({type:i.type}));return {T:{L:c(SC.T.sides.L),R:c(SC.T.sides.R)},B:{L:c(SC.B.sides.L),R:c(SC.B.sides.R)}}}
+function logStep(o,pre){const last=log[log.length-1];
+  if(last&&(o.k==='off'||o.k==='add')&&last.k===o.k&&last.t===o.t&&last.sc===o.sc){last.n++;Object.assign(last,eqs())}
+  else log.push({...o,n:1,pre,...eqs()});
+  const st=log[log.length-1];drawWork(true);return st}
+/* written algebra for one step: the operation applied to both sides, then the result */
+function info(arr){const c=counts(arr),v=[c.x-c.nx,c.y-c.ny,c.ball-c.neg].filter(Boolean);return {n:v.length,neg:v.length?v[0]<0:false}}
+const par=arr=>{const f=info(arr);return f.n>1||f.neg?`(${sideHTML(arr)})`:sideHTML(arr)};
+function termHTML(t,n,sign){const v=VAR(t);if(v)return `<span class="${v==='x'?'tx':'ty'}">${n>1?n:''}<i>${v}</i></span>`;
+  return `<span class="${sign==='+'?'tp':'tn'}">${n}</span>`}
+function subSide(arr,v,val){const c=counts(arr),parts=[];const vx=c.x-c.nx,vy=c.y-c.ny,k=c.ball-c.neg;
+  const show=val<0?`(<span class="tn">−${-val}</span>)`:`(<span class="tp">${val}</span>)`;
+  [['x',vx],['y',vy]].forEach(([w,co])=>{if(!co)return;
+    if(w===v)parts.push({neg:co<0,h:(Math.abs(co)>1?Math.abs(co)+'×':'')+show});
+    else parts.push({neg:co<0,h:`<span class="${w==='x'?'tx':'ty'}">${Math.abs(co)>1?Math.abs(co):''}<i>${w}</i></span>`})});
+  if(k)parts.push({neg:k<0,h:`<span class="${k>0?'tp':'tn'}">${Math.abs(k)}</span>`});
+  if(!parts.length)return '<span class="tp">0</span>';
+  return parts.map((p,i)=>`${i===0?(p.neg?'<span class="tn">−</span>':''):(p.neg?'<span class="tn">−</span> ':'+ ')}${p.h}`).join(' ')}
+function algebra(st){
+  const P=st.pre;if(!P)return null;const S=sideHTML;let op='';
+  if(st.k==='off'||st.k==='add'){const a=P[st.sc],sg=(st.k==='off')!==isNeg(st.t)?'−':'+',T=termHTML(st.t,st.n,sg);
+    op=`${S(a.L)} ${sg} ${T} = ${S(a.R)} ${sg} ${T}`}
+  else if(st.k==='take'||st.k==='addsc'){const d=P[st.sc],f=P[st.from],sg=st.k==='take'?'−':'+';
+    op=`${par(d.L)} ${sg} ${par(f.L)} = ${par(d.R)} ${sg} ${par(f.R)}`}
+  else if(st.k==='share'){const a=P[st.sc];op=`${par(a.L)} ÷ ${st.g} = ${par(a.R)} ÷ ${st.g}`}
+  else if(st.k==='put'){const a=P[st.sc];op=`${subSide(a.L,st.v,st.val)} = ${subSide(a.R,st.v,st.val)}`}
+  return {op,res:st[st.sc]}
+}
+function algHTML(st){const a=algebra(st);if(!a)return '';return `<div class="alg">${a.op}</div><div class="alg res">${a.res}</div>`}
+function drawWork(fresh){
+  const L=$('workList');
+  L.innerHTML=log.map((st,i)=>{const isNew=fresh&&i===log.length-1?' class="new"':'';
+    if(st.k==='start')return `<li${isNew}><small>Start</small><div class="alg">${st.T}</div><div class="alg">${st.B}</div></li>`;
+    return `<li${isNew}><small>${i}. ${stepLabel(st)}</small>${algHTML(st)}</li>`}).join('')}
+function tipStep(st,text){setTip(`${algHTML(st)}<span class="say1">${text}</span>`)}
+
+/* ---------- equations ---------- */
+function term(n,v,cls){if(!n)return null;return {n,v,cls}}
+function sideHTML(arr){
+  const c=counts(arr),parts=[];
+  const vx=c.x-c.nx,vy=c.y-c.ny,k=c.ball-c.neg;
+  if(vx)parts.push({k:'x',n:vx,h:`${Math.abs(vx)>1?Math.abs(vx):''}<i>x</i>`,cls:'tx'});
+  if(vy)parts.push({k:'y',n:vy,h:`${Math.abs(vy)>1?Math.abs(vy):''}<i>y</i>`,cls:'ty'});
+  if(k)parts.push({k:'k',n:k,h:`${Math.abs(k)}`,cls:k>0?'tp':'tn'});
+  if(!parts.length)return '<span class="term" data-k="0"><span class="tp">0</span></span>';
+  return parts.map((p,i)=>{const neg=p.n<0;const sign=i===0?(neg?'<span class="tn">−</span>':''):(neg?'<span class="tn">−</span> ':'+ ');
+    return `<span class="term" data-k="${p.k}" data-n="${p.n}">${sign}<span class="${p.cls}">${p.h}</span></span>`}).join(' ');
+}
+function eqHTML(sc){const d=weight(sc.sides.L)!==weight(sc.sides.R);return `<span class="side" data-side="L">${sideHTML(sc.sides.L)}</span><span class="rel${d?' off':''}">${d?'≠':'='}</span><span class="side" data-side="R">${sideHTML(sc.sides.R)}</span>`}
+/* a term written with its sign, for the copies that fly between equations */
+function termInner(k,n){const a=Math.abs(n),sg=n<0?'<span class="tn">−</span>':'<span class="tp">+</span>';
+  const body=k==='k'?`<span class="${n<0?'tn':'tp'}">${a}</span>`:`<span class="${k==='x'?'tx':'ty'}">${a>1?a:''}<i>${k}</i></span>`;return `${sg}&#8202;${body}`}
+function flyText(html,fromRect,toXY,font,opts){opts=opts||{};
+  const c=document.createElement('div');c.className='eqfly';c.innerHTML=html;c.style.font=font;document.body.appendChild(c);
+  const from=[fromRect.left,fromRect.top],to=toXY,mid=[(from[0]+to[0])/2,Math.min(from[1],to[1])-(opts.arc||40)];
+  const a=c.animate([{transform:`translate(${from[0]}px,${from[1]}px)`},{transform:`translate(${mid[0]}px,${mid[1]}px) scale(1.15)`,offset:.45},{transform:`translate(${to[0]}px,${to[1]}px)`}],
+    {duration:RM?1:(opts.dur||780),easing:'cubic-bezier(.45,.05,.4,1)',fill:'forwards'});
+  if(opts.morph)setTimeout(()=>{c.innerHTML=opts.morph;c.classList.add('flip')},RM?0:(opts.dur||780)*.4);
+  return a.finished.catch(()=>{}).then(()=>{c.classList.add('fade');setTimeout(()=>c.remove(),350)});
+}
+/* the terms of one equation fly into the other, side by side; taking turns each one into its opposite on the way */
+function eqFly(src,dst,side,op){
+  const sEl=$('eq'+src.id).querySelector(`.side[data-side="${side}"]`),dEl=$('eq'+dst.id).querySelector(`.side[data-side="${side}"]`);if(!sEl||!dEl)return Promise.resolve();
+  const font=getComputedStyle($('eq'+src.id)).font;
+  return Promise.all([...sEl.querySelectorAll('.term')].filter(t=>t.dataset.k&&t.dataset.k!=='0').map((t,i)=>new Promise(res=>setTimeout(()=>{
+    const k=t.dataset.k,n=+t.dataset.n,m=op==='take'?-n:n;
+    const tgt=dEl.querySelector(`.term[data-k="${k}"]`),tr=(tgt||dEl).getBoundingClientRect();
+    const to=tgt?[tr.left,tr.top]:[tr.right+6,tr.top];
+    flyText(termInner(k,n),t.getBoundingClientRect(),to,font,{morph:op==='take'?termInner(k,m):null}).then(()=>{if(tgt){tgt.classList.remove('hit');void tgt.offsetWidth;tgt.classList.add('hit')}res()});
+  },RM?0:i*110))));
+}
+
+/* what can a scale tell us? */
+function analyse(sc){
+  if(weight(sc.sides.L)!==weight(sc.sides.R))return null;
+  for(const a of ['L','R']){const b=a==='L'?'R':'L',ca=counts(sc.sides[a]),cb=counts(sc.sides[b]);
+    const boxesB=cb.x+cb.nx+cb.y+cb.ny,onlyNums=!boxesB;
+    for(const v of ['x','y']){const other=v==='x'?'y':'x';
+      const rest=ca[other]+ca['n'+other]+ca.ball+ca.neg;
+      for(const t of [v,'n'+v]){const k=ca[t],sg=t===v?1:-1;
+        if(k>=1&&rest===0&&ca[t===v?'n'+v:v]===0&&onlyNums){const val=sg*(cb.ball-cb.neg);
+          if(k===1)return {kind:'solved',v,t,val,side:a};
+          if(val%k===0&&(cb.ball===0||cb.neg===0))return {kind:'share',v,t,k,side:a,val:val/k};
+        }}
+    }}
+  return null;
+}
+
+/* the scale that gave its pieces away comes back, so the found value can be put into it */
+function restoreSpent(){
+  if(!spent)return;const sp=spent;spent=null;const sc=SC[sp.sc],atLvl=lvl;
+  setTimeout(()=>{
+    if(lvl!==atLvl)return;
+    if(sc.sides.L.length||sc.sides.R.length)return;
+    sc.sides={L:sp.L.map(t=>({id:uid++,type:t})),R:sp.R.map(t=>({id:uid++,type:t}))};
+    render(sc);
+  },RM?0:1600);
+}
+function updateUI(){
+  for(const k of ['T','B']){const sc=SC[k];$('eq'+k).innerHTML=eqHTML(sc);
+    const a=analyse(sc),kn=$('kn'+k);
+    if(a&&a.kind==='solved'){if(known[a.v]==null){known[a.v]=a.val;sDing(200);revealBox(sc,a);restoreSpent()}
+      kn.hidden=false;kn.innerHTML=`<i>${a.v}</i> = ${a.val}`;kn.style.color=a.v==='x'?'var(--c-x)':'var(--c-y)'}
+    else kn.hidden=true}
+  const ex={T:$('sbT'),B:$('sbB')};ex.T.innerHTML='';ex.B.innerHTML='';
+  for(const k of ['T','B']){const sc=SC[k],a=analyse(sc);
+    if(canDivide(sc)&&!(a&&a.kind==='solved')){const d=document.createElement('div');d.className='divctl';
+      d.innerHTML=`<button class="btn primary divgo">Divide by:</button><button class="btn divn" aria-label="Number to divide by. Tap to change.">${divN[k]}</button>`;
+      const go=d.querySelector('.divgo'),num=d.querySelector('.divn');
+      num.onclick=()=>{if(busy)return;divN[k]=divN[k]>=9?2:divN[k]+1;num.textContent=divN[k]};
+      go.onclick=()=>share(sc,divN[k],go,d);ex[k].appendChild(d)}}
+  for(const v of ['x','y']){if(known[v]==null)continue;
+    for(const k of ['T','B']){const sc=SC[k],c=[...sc.sides.L,...sc.sides.R].filter(i=>VAR(i.type)===v).length;const a=analyse(sc);
+      if(c&&!(a&&a.kind==='solved'&&a.v===v)){const b=document.createElement('button');b.className='btn primary';
+        b.innerHTML=`Put <i style="font-family:var(--f-math)">${v}</i> = ${known[v]} into this scale`;b.onclick=()=>substitute(sc,v,b);ex[k].appendChild(b)}}}
+  if(known.x!=null&&known.y!=null&&!doneShown){doneShown=true;setTimeout(()=>{if(!lineMode&&known.x!=null&&known.y!=null){sDing(0);showLineWork()}},1300)}
+  if(!lineMode&&!(known.x!=null&&known.y!=null))hideLineWork(false);
+  if(lineMode)drawLines();
+}
+
+/* ---------- number-line view ---------- */
+/* each side of an equation is a row of bars laid end to end from 0: positives go right, negatives go left (in a thinner lane underneath) */
+const val=v=>known[v]!=null?known[v]:guess[v];
+const NLC={x:'#B07F45',y:'#3F72B4',ball:'#3FAE5A',neg:'#D24A3E',nx:'#B07F45',ny:'#3F72B4'};
+const NL={ML:22,MR:16,rows:{L:5,R:45},PH:20,NH:12,AX:90};
+function chain(arr){
+  const o=t=>['x','y','ball','nx','ny','neg'].indexOf(t);
+  const its=arr.slice().sort((a,b)=>o(a.type)-o(b.type));let p=0;const segs=[],co={x:0,y:0};
+  its.forEach(it=>{const t=it.type,v=VAR(t),s=isNeg(t)?-1:1,len=v?val(v):1;if(v)co[v]+=s;
+    /* k: how far this bar's end moves when its variable grows by 1 */
+    segs.push({it,t,v,s,a:p,b:p+s*len,neg:s<0,k:v?co[v]:0});p+=s*len});
+  return {segs,end:p};
+}
+function lineRange(){let lo=0,hi=6;
+  for(const k of ['T','B'])for(const sd of ['L','R'])chain(SC[k].sides[sd]).segs.forEach(g=>{lo=Math.min(lo,g.a,g.b);hi=Math.max(hi,g.a,g.b)});
+  lo=Math.floor(lo);hi=Math.ceil(hi);
+  if(nlDrag&&nlRange){lo=Math.min(lo,nlRange[0]);hi=Math.max(hi,nlRange[1])} /* while dragging, the line only grows, so it doesn't jump */
+  nlRange=[lo,hi];return [lo-.3,hi+.5]}
+function balanced(sc){if(!sc.sides.L.length&&!sc.sides.R.length)return null;return chain(sc.sides.L).end===chain(sc.sides.R).end}
+function drawLine(sc){
+  if(!lineMode||!sc.svg)return;const W=sc.svg.clientWidth;if(!W)return;
+  const r=lineRange(),u=(W-NL.ML-NL.MR)/(r[1]-r[0]),X=p=>NL.ML+(p-r[0])*u;sc.nlMap={u,lo:r[0]};
+  const C={L:chain(sc.sides.L),R:chain(sc.sides.R)},AX=NL.AX,pid='hatch'+sc.id;
+  let h=`<defs><pattern id="${pid}" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#fbe3df"/><rect width="2" height="5" fill="#D24A3E"/></pattern></defs>`;
+  h+=`<line x1="${X(0)}" x2="${X(0)}" y1="2" y2="${AX}" stroke="#5A6874" stroke-opacity=".4" stroke-dasharray="2 3"/>`;
+  h+=`<line x1="${X(r[0])}" x2="${X(r[1])}" y1="${AX}" y2="${AX}" stroke="#5A6874" stroke-width="1.5"/>`;
+  const step=u>=22?1:u>=11?2:5;
+  for(let n=Math.ceil(r[0]);n<=Math.floor(r[1]);n++){const big=n%step===0,t=n===0?6:big?4:2;
+    h+=`<line x1="${X(n)}" x2="${X(n)}" y1="${AX-t}" y2="${AX+t}" stroke="#5A6874" stroke-width="${n===0?2:1}"/>`;
+    if(big)h+=`<text x="${X(n)}" y="${AX+15}" text-anchor="middle" font-size="10.5" font-weight="${n===0?700:500}" fill="#4a5864">${n<0?'−'+(-n):n}</text>`}
+  /* coloured bands: yellow for the left side, teal for the right side */
+  for(const side of ['L','R']){const y0=NL.rows[side];
+    h+=`<rect x="${NL.ML-10}" y="${y0-3}" width="${W-NL.ML-NL.MR+18}" height="${NL.PH+NL.NH+8}" rx="7" fill="${side==='L'?'#FBE7A6':'#CDEDE7'}" stroke="${side==='L'?'#E2C25C':'#8CCFC3'}" stroke-width="1"/>`}
+  /* a faint line for every whole number */
+  for(let n=Math.ceil(r[0]);n<=Math.floor(r[1]);n++)h+=`<line x1="${X(n)}" x2="${X(n)}" y1="0" y2="${AX}" stroke="#5A6874" stroke-opacity="${n?.14:.5}" stroke-width="${n?1:1.5}"/>`;
+  if(!C.L.segs.length&&!C.R.segs.length){
+    h+=`<text x="${W/2}" y="48" text-anchor="middle" font-size="12" fill="#5A6874">Scale ${sc.id==='T'?'A':'B'} is empty for now. It comes back when x or y is found.</text>`;
+    sc.svg.innerHTML=h;return}
+  const handles=[];
+  for(const side of ['L','R']){const y0=NL.rows[side];
+    C[side].segs.forEach((g,i,A)=>{const x1=Math.min(X(g.a),X(g.b)),w=Math.abs(X(g.b)-X(g.a)),y=g.neg?y0+NL.PH+2:y0,hh=g.neg?NL.NH:NL.PH,col=NLC[g.t];
+      const found=g.v&&(known[g.v]!=null||!!guessWin);
+      if(found)h+=`<g class="nl-seg" data-id="${g.it.id}">${unitsSVG(X,g,y,hh,col,`url(#${pid})`)}`;else
+      h+=`<g class="nl-seg" data-id="${g.it.id}"><rect x="${x1+.75}" y="${y}" width="${Math.max(1,w-1.5)}" height="${hh}" rx="${g.v?4:3}" fill="${g.neg?`url(#${pid})`:col}" stroke="${g.neg?col:'rgba(0,0,0,.25)'}" stroke-width="${g.neg?1.6:1}"/>`;
+      if(nlDrag&&g.v===nlDrag.v){for(let n=Math.min(g.a,g.b)+1;n<Math.max(g.a,g.b);n++)h+=`<line x1="${X(n)}" x2="${X(n)}" y1="${y+2}" y2="${y+hh-2}" stroke="${g.neg?'#8a1f16':'#fff'}" stroke-opacity="${g.neg?.5:.7}" stroke-width="1.2" pointer-events="none"/>`}
+      if(g.v&&w>=(g.neg?40:36)&&!(nlDrag&&g.v===nlDrag.v)&&!found)h+=`<text x="${g.neg?x1+w/2+5:x1+w/2}" y="${y+hh/2+(g.neg?4:5)}" text-anchor="middle" font-family="STIX Two Text,Cambria,Georgia,serif" font-style="italic" font-weight="600" font-size="${g.neg?12:16}" fill="${found?col:g.neg?'#5a1009':'#fff'}"${g.neg||found?' stroke="#fff" stroke-width="3" paint-order="stroke"':''} pointer-events="none">${g.neg?'−':''}${g.v}</text>`;
+      h+='</g>';
+      if(g.v&&known[g.v]==null&&g.k&&(!A[i+1]||A[i+1].t!==g.t))handles.push({g,x:X(g.b),y:y+hh/2,col})});
+  }
+  /* where the two rows end: one line means level */
+  const eL=C.L.end,eR=C.R.end,ok=eL===eR,ec=ok?'#23805A':'#B4552A';
+  for(const side of ['L','R']){const x=X(C[side].end);
+    h+=`<line x1="${x}" x2="${x}" y1="${NL.rows[side]-3}" y2="${AX}" stroke="${ec}" stroke-width="2" ${ok?'':'stroke-dasharray="4 3"'} pointer-events="none"/>`}
+  if(ok)h+=`<circle cx="${X(eL)}" cy="${AX}" r="7" fill="${ec}"/><path d="M${X(eL)-3.5} ${AX} l2.5 2.5 l4.5 -5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  else{const m=(X(eL)+X(eR))/2;
+    h+=`<line x1="${X(eL)}" x2="${X(eR)}" y1="${AX}" y2="${AX}" stroke="${ec}" stroke-width="5" stroke-linecap="round" opacity=".85"/>`;
+    h+=`<text x="${m}" y="${AX-6}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${ec}" stroke="#fff" stroke-width="3" paint-order="stroke">${Math.abs(eL-eR)} apart</text>`}
+  handles.forEach(({g,x,y,col})=>{
+    h+=`<g class="nl-h" data-v="${g.v}" data-k="${g.k}" data-pos="${g.b}"><rect x="${x-22}" y="${y-17}" width="44" height="34" fill="transparent"/>${arrowsSVG(x,y,col)}</g>`;
+    if(nlDrag&&nlDrag.v===g.v)h+=`<rect x="${x+62>W?x-66:x+14}" y="${y-10}" width="52" height="20" rx="6" fill="#fff" fill-opacity=".92" pointer-events="none"/><text x="${x+62>W?x-18:x+18}" y="${y+5}" text-anchor="${x+62>W?'end':'start'}" font-family="STIX Two Text,Cambria,Georgia,serif" font-weight="600" font-size="14" fill="${col}" stroke="#fff" stroke-width="3" paint-order="stroke" pointer-events="none"><tspan font-style="italic">${g.v}</tspan> = ${val(g.v)}</text>`});
+  sc.svg.innerHTML=h;
+}
+/* a drag handle: a white pill with a left and a right arrow */
+function arrowsSVG(x,y,col){return `<rect x="${x-13}" y="${y-8}" width="26" height="16" rx="8" fill="#fff" stroke="${col}" stroke-width="2"/><path d="M${x-2} ${y-4.5}L${x-9} ${y}L${x-2} ${y+4.5}ZM${x+2} ${y-4.5}L${x+9} ${y}L${x+2} ${y+4.5}Z" fill="${col}"/>`}
+function coefOf(sc){const f=a=>{const c=counts(a);return {x:c.x-c.nx,y:c.y-c.ny,k:c.ball-c.neg}},L=f(sc.sides.L),R=f(sc.sides.R);return {x:L.x-R.x,y:L.y-R.y,k:L.k-R.k}}
+const VI=v=>`<b style="color:var(--c-${v})"><i>${v}</i></b>`;
+/* number-line hint: what to change next, and why */
+function lineHint(){
+  const bT=balanced(SC.T),bB=balanced(SC.B);
+  if(bT&&bB)return `Both scales meet with ${VI('x')} = ${val('x')} and ${VI('y')} = ${val('y')}, so that's the answer.`;
+  const one=(k)=>{const sc=SC[k],c=coefOf(sc),f=c.x*val('x')+c.y*val('y')+c.k;
+    const shortSide=f<0?'yellow (left)':'teal (right)',gap=Math.abs(f);
+    const free=['x','y'].filter(v=>known[v]==null&&c[v]);if(!free.length)return null;
+    const v=free.length===2?(Math.abs(c.x)<=Math.abs(c.y)?'x':'y'):free[0],cv=c[v],bigger=(f<0)===(cv>0);
+    return `On scale ${SCN(k)} the ${shortSide} row stops ${gap} short. Make ${VI(v)} ${bigger?'bigger':'smaller'}. <b>Why?</b> Scale ${SCN(k)} has ${Math.abs(cv)} more ${v} bar${Math.abs(cv)>1?'s':''} in the ${cv>0?'yellow (left)':'teal (right)'} row, so each step ${bigger?'up':'down'} in ${v} closes the gap by ${Math.abs(cv)}.`};
+  if(!bT&&!bB)return 'Start with one scale: drag the arrows on an '+VI('x')+' or '+VI('y')+' bar until scale <b class="sT">A</b>\'s yellow and teal rows end at the same point. '+(one('T')||'');
+  const ok=bT?'T':'B',bad=bT?'B':'T',c=coefOf(SC[ok]);
+  if(known.x==null&&known.y==null&&c.x&&c.y){const g=gcd(c.x,c.y),dx=c.y/g,dy=-c.x/g;
+    const up=dx>0?'x':'y',a=Math.abs(dx),b=Math.abs(dy),same=Math.sign(dx)===Math.sign(dy);
+    return `Scale ${SCN(ok)} meets. Now change ${VI('x')} by ${a} and ${VI('y')} by ${b} ${same?'in the same direction':'in opposite directions (one up, one down)'}, and watch scale ${SCN(bad)}. <b>Why?</b> On scale ${SCN(ok)} those two changes cancel out, so it keeps meeting while scale ${SCN(bad)}\'s gap changes.`}
+  return one(bad)||'Change '+VI('x')+' or '+VI('y')+' until both scales meet.';
+}
+/* a found variable: its units shown one by one, held together by an outline in its colour */
+function unitsSVG(Xf,g,y,hh,col,fillNeg){const lo=Math.min(g.a,g.b),hi=Math.max(g.a,g.b),x1=Xf(lo),w=Xf(hi)-x1;
+  let o=`<rect x="${x1+.75}" y="${y-1.5}" width="${Math.max(1,w-1.5)}" height="${hh+3}" rx="6" fill="#fff" fill-opacity=".55" stroke="${col}" stroke-width="2"/>`;
+  for(let n=lo;n<hi;n++){const a=Xf(n)+3,b=Xf(n+1)-3;
+    o+=`<rect x="${a}" y="${y+2.5}" width="${Math.max(1,b-a)}" height="${hh-5}" rx="3" fill="${g.neg?fillNeg:col}" stroke="${g.neg?col:'rgba(0,0,0,.2)'}" stroke-width="1"/>`}
+  return o}
+function updateGuessBar(){
+  document.querySelectorAll('.gstep').forEach(el=>{const v=el.dataset.v,lock=known[v]!=null,n=val(v);
+    el.classList.toggle('lock',lock);el.querySelector('b').textContent=n;
+    el.querySelector('[data-d="-1"]').disabled=lock||n<=1;el.querySelector('[data-d="1"]').disabled=lock||n>=20});
+  $('gStat').innerHTML=['T','B'].map(k=>{const b=balanced(SC[k]);return `${SCN(k)}${b==null?' –':b?' <span class="ok">✓</span>':' <span class="no">✗</span>'}`}).join('&nbsp;&nbsp;')}
+function drawLines(){if(!lineMode)return;drawLine(SC.T);drawLine(SC.B);updateGuessBar()}
+function setGuess(v,n){n=Math.max(1,Math.min(20,n));if(known[v]!=null||n===guess[v])return false;guess[v]=n;guessWin='';hideLineWork(true);tone(380+n*30,380+n*30,.06,'sine',.06);drawLines();return true}
+/* both scales level with the guessed bars: the guess is the answer */
+function checkGuess(){
+  const ok=balanced(SC.T)&&balanced(SC.B),key=val('x')+','+val('y');
+  if(!ok){guessWin='';return}if(key===guessWin)return;guessWin=key;drawLines();sDing(0);
+  if(lineMode)showLineWork()}
+/* ---------- working out on the number line: put the values in and add up ---------- */
+const WV={x:'vx',y:'vy'};
+function wTerms(parts){/* parts: [{neg, h}] -> "a + b − c" */
+  if(!parts.length)return '0';
+  return parts.map((p,i)=>`${i===0?(p.neg?'−':''):(p.neg?' − ':' + ')}${p.h}`).join('')}
+function wSide(c,vals,stage){/* stage 0: letters, 1: values put in, 2: multiplied out, 3: total */
+  const parts=[];let tot=c.k;
+  for(const v of ['x','y']){const n=c[v]||0;if(!n)continue;const a=Math.abs(n),val=vals[v];tot+=n*val;
+    const vb=`<span class="${WV[v]}">(${val})</span>`;
+    if(stage===0)parts.push({neg:n<0,h:`${a>1?a:''}<i class="${WV[v]}">${v}</i>`});
+    else if(stage===1)parts.push({neg:n<0,h:a>1?`${a}×${vb}`:vb});
+    else parts.push({neg:n<0,h:`${a*val}`})}
+  if(c.k)parts.push({neg:c.k<0,h:`${Math.abs(c.k)}`});
+  if(stage===3)return tot<0?`−${-tot}`:`${tot}`;
+  return wTerms(parts)}
+function wLines(cL,cR,vals){const out=[];
+  for(const st of [0,1,2,3]){const l=wSide(cL,vals,st),r=wSide(cR,vals,st),line=`${l} = ${r}`;
+    if(!out.length||out[out.length-1]!==line)out.push(line)}
+  return out.map((t,i,A)=>`<div class="wl${i===A.length-1?' last':''}">${t}${i===A.length-1?' ✓':''}</div>`).join('')}
+function cf(arr){const c=counts(arr);return {x:c.x-c.nx,y:c.y-c.ny,k:c.ball-c.neg}}
+function cfSpec(p){return {x:(p.x||0)-(p.nx||0),y:(p.y||0)-(p.ny||0),k:(p.ball||0)-(p.neg||0)}}
+/* on the number line: the scales as they are now; on the scales: the starting equations, with the found values put in */
+function showLineWork(){const L=LEVELS[lvl],vals=lineMode?{x:val('x'),y:val('y')}:{x:known.x,y:known.y};
+  const col=k=>{const sc=SC[k];if(lineMode&&!sc.sides.L.length&&!sc.sides.R.length)return '';
+    const cL=lineMode?cf(sc.sides.L):cfSpec(L[k].L),cR=lineMode?cf(sc.sides.R):cfSpec(L[k].R);
+    return `<div class="wcol"><small class="s${k}">Scale ${k==='T'?'A':'B'}</small>${wLines(cL,cR,vals)}</div>`};
+  const w=$('nlWork');
+  w.innerHTML=`<div class="wh3">✓ Both found: <b><i style="color:var(--c-x)">x</i> = ${vals.x}, <i style="color:var(--c-y)">y</i> = ${vals.y}</b></div>
+    ${L.story?`<div class="wans">${L.story.ans.replace('{x}',vals.x).replace('{y}',vals.y)}</div>`:''}
+    <div class="wcols">${col('T')}${col('B')}</div>
+    <div class="wfoot">${lineMode?'<span>Both scales meet.</span>':'<button class="btn" id="wSteps">See the steps</button>'}${lvl<LEVELS.length-1?'<button class="btn primary" id="wNextEq">Next pair</button>':''}</div>`;
+  $('tipBox').classList.add('gone');w.classList.add('on');document.body.classList.add('worked');const n=$('wNextEq');if(n)n.onclick=()=>load(lvl+1);
+  const st=$('wSteps');if(st)st.onclick=()=>walk(0)}
+function hideLineWork(retip){const w=$('nlWork');if(!w.classList.contains('on'))return;w.classList.remove('on');$('tipBox').classList.remove('gone');document.body.classList.remove('worked');
+  if(retip&&lineMode)setTip('Drag the ◀▶ arrows on the <b style="color:var(--c-x)">x</b> and <b style="color:var(--c-y)">y</b> bars until the yellow and teal rows end at the same point on both scales.')}
+function showLineDone(){const L=LEVELS[lvl],x=val('x'),y=val('y');
+  $('cardIn').innerHTML=`<h2>Both found</h2><div class="big"><i style="color:var(--c-x)">x</i> = ${x}, &nbsp;<i style="color:var(--c-y)">y</i> = ${y}</div>
+    ${L.story?`<p class="sans">${L.story.ans.replace('{x}',x).replace('{y}',y)}</p>`:''}
+    <p>On both number lines the yellow row and the teal row end at the same point, so both equations are true.</p>
+    <p>Switch to <b class="sans">Scales</b> to prove it with the moves.</p>
+    <div class="row">${lvl<LEVELS.length-1?'<button class="btn primary" id="cNext">Next pair</button>':''}<button class="btn" id="cStay">Stay here</button></div>`;
+  $('card').hidden=false;const n=$('cNext');if(n)n.onclick=()=>{$('card').hidden=true;load(lvl+1)};$('cStay').onclick=()=>{$('card').hidden=true}}
+function setMode(on,quiet){if(on===lineMode&&quiet)return;if(busy)cancelMove();lineMode=on;document.body.classList.toggle('line',on);$('card').hidden=true;hideLineWork(false);if(on)setTimeout(()=>{guessWin='';checkGuess()},0);else if(known.x!=null&&known.y!=null)setTimeout(showLineWork,0);
+  if(on){nlRange=null;drawLines()}else fit();
+  if(quiet)return;
+  setTip(on?'Number line: each scale has a <span class="sideL">yellow row</span> for the left side and a <span class="sideR">teal row</span> for the right side, laid end to end from 0. Drag the ◀▶ arrows on an <b style="color:var(--c-x)">x</b> or <b style="color:var(--c-y)">y</b> bar, or use Guess, until both rows end at the same point on both scales.':'Back to the scales.')}
+function pxToVal(sc,cx){const r=sc.svg.getBoundingClientRect();return (cx-r.left-NL.ML)/sc.nlMap.u+sc.nlMap.lo}
+for(const k of ['T','B']){const sc=SC[k],wrap=document.createElement('div');wrap.className='nlwrap';
+  wrap.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Number line for scale '+(k==='T'?'A':'B')+'"></svg>';
+  sc.stage.appendChild(wrap);sc.svg=wrap.firstChild;
+  sc.svg.addEventListener('pointerdown',e=>{const hd=e.target.closest('.nl-h');if(!hd||busy)return;e.stopPropagation();e.preventDefault();
+    const v=hd.dataset.v,kf=+hd.dataset.k;nlDrag={v,c:+hd.dataset.pos-kf*val(v),k:kf,id:e.pointerId,x0:e.clientX,moved:false};
+    try{sc.svg.setPointerCapture(e.pointerId)}catch(_){}setActive(k);drawLines()});
+  sc.svg.addEventListener('pointermove',e=>{if(!nlDrag||nlDrag.id!==e.pointerId)return;if(Math.abs(e.clientX-nlDrag.x0)>3)nlDrag.moved=true;
+    setGuess(nlDrag.v,Math.round((pxToVal(sc,e.clientX)-nlDrag.c)/nlDrag.k))});
+  const end=e=>{if(!nlDrag||nlDrag.id!==e.pointerId)return;sc.justDragged=nlDrag.moved;nlDrag=null;drawLines();checkGuess()};
+  sc.svg.addEventListener('pointerup',end);sc.svg.addEventListener('pointercancel',end);
+  sc.svg.addEventListener('click',e=>{if(sc.justDragged){sc.justDragged=false;e.stopPropagation();return}
+    });
+}
+
+/* ---------- geometry helpers ---------- */
+function worldToScreen(sc,side,x,y){const r=sc.pans[side].getBoundingClientRect();return [r.left+x*s,r.top+y*s]}
+function flyPiece(type,from,to,dur,arc,morphTo){
+  const f=document.createElement('div');f.className='flyer';const w=document.createElement('div');w.className='fwrap';
+  const e=makeEl({type});e.style.transform=`scale(${s})`;e.style.transformOrigin='0 0';w.appendChild(e);f.appendChild(w);document.body.appendChild(f);
+  f.style.transform=`translate(${from[0]}px,${from[1]}px)`;
+  const mid=[(from[0]+to[0])/2,Math.min(from[1],to[1])-arc];
+  const anim=f.animate([{transform:`translate(${from[0]}px,${from[1]}px)`},{transform:`translate(${mid[0]}px,${mid[1]}px)`,offset:.45},{transform:`translate(${to[0]}px,${to[1]}px)`}],{duration:RM?1:dur,easing:'cubic-bezier(.45,.05,.4,1)',fill:'forwards'});
+  if(morphTo)setTimeout(()=>{const n=makeEl({type:morphTo});n.style.transform=`scale(${s})`;n.style.transformOrigin='0 0';if(isNeg(morphTo))n.classList.add('inflate');
+    w.replaceChildren(n);w.classList.remove('morph');void w.offsetWidth;w.classList.add('morph');sPop()},RM?0:dur*.4);
+  return {f,e:w,done:anim.finished.catch(()=>{})};
+}
+/* every move belongs to an epoch; Undo and Restart start a new one, so a move in progress just stops */
+let epoch=0;
+const wait=ms=>new Promise(r=>setTimeout(r,RM?0:ms));
+/* a wait that never ends if the move it belongs to was cancelled */
+const waitM=(my,ms)=>new Promise(r=>setTimeout(()=>{if(my===epoch)r()},RM?0:ms));
+function cancelMove(){epoch++;busy=false;
+  document.querySelectorAll('.flyer,.eqfly,.mini,.zp').forEach(e=>e.remove());
+  document.querySelectorAll('.nextmode').forEach(unNext);
+  $('actions').classList.remove('busy');$('tipClose').hidden=false}
+window.addEventListener('unhandledrejection',()=>{if(busy)cancelMove()});
+window.addEventListener('error',()=>{if(busy)cancelMove()});
+function zeroLabel(sc,side,x,y){const z=document.createElement('div');z.className='zp';z.textContent='0';z.style.left=(x-10)+'px';z.style.top=(y-60)+'px';sc.layers[side].appendChild(z);setTimeout(()=>z.remove(),1100)}
+
+/* ---------- combine one scale into the other ---------- */
+async function combine(op,btn){
+  const my=epoch; // op: 'take' | 'add'
+  if(busy)return;busy=true;pushUndo();const pre=cloneSides();
+  const src=SC[dir==='TB'?'T':'B'],dst=SC[dir==='TB'?'B':'T'];
+  if(!src.sides.L.length&&!src.sides.R.length){setTip(`Scale ${SCN(src.id)} is empty just now. It comes back when <i style="font-family:var(--f-math)">x</i> or <i style="font-family:var(--f-math)">y</i> is found.`);busy=false;undo.pop()&&($('undoBtn').disabled=!undo.length);return}
+  setActive(dst.id);
+  const opText=op==='take'?'took':'added',sg=op==='take'?'−':'+';
+  const opLine=algebra({k:op==='take'?'take':'addsc',sc:dst.id,from:src.id,pre}).op;
+  $('actions').classList.add('busy');
+  await gate([{h:opLine}],`The same amount on both sides keeps it level. Next moves the left pans.`,btn);
+  spent={sc:src.id,L:pre[src.id].L.map(i=>i.type),R:pre[src.id].R.map(i=>i.type)};
+  for(const side of ['L','R']){
+    const before=dst.sides[side].slice(),plan=[],used=new Set();
+    let arr=before.slice();
+    // each piece of the source pan makes one move on the destination pan
+    for(const it of src.sides[side]){
+      const t=it.type;
+      if(op==='take'){const m=arr.find(i=>i.type===t&&!used.has(i.id));
+        if(m){used.add(m.id);arr=arr.filter(i=>i.id!==m.id);plan.push({src:it,kind:'merge',target:m.id})}
+        else{
+          // taking away something that is not there: add its opposite instead
+          const ni={id:uid++,type:OPP[t]};arr.push(ni);plan.push({src:it,kind:'convert',item:ni})}}
+      else{const m=arr.find(i=>i.type===OPP[t]&&!used.has(i.id));
+        if(m){used.add(m.id);arr=arr.filter(i=>i.id!==m.id);plan.push({src:it,kind:'cancel',target:m.id})}
+        else{const ni={id:uid++,type:t};arr.push(ni);plan.push({src:it,kind:'add',item:ni})}}
+    }
+    const {pos}=layout(arr,CX[side]);const landed=[];
+    const eqDone=eqFly(src,dst,side,op);
+    const flights=plan.map((p,i)=>new Promise(async res=>{
+      await waitM(my,i*110);
+      const se=src.els.get(p.src.id);if(!se){res();return}
+      const r=se.getBoundingClientRect();const from=[r.left,r.top];
+      se.remove();src.els.delete(p.src.id);
+      let to;if(p.target!=null){const te=dst.els.get(p.target);const tr=te.getBoundingClientRect();to=[tr.left,tr.top]}
+      else{const [x,y]=pos[p.item.id];to=worldToScreen(dst,side,x,y)}
+      const fl=flyPiece(p.src.type,from,to,780,110,op==='take'?OPP[p.src.type]:null);await fl.done;
+      if(p.kind==='merge'){const te=dst.els.get(p.target);fl.e.classList.remove('morph');fl.e.classList.add('away');te&&te.classList.add('away');sWhistle();
+        const [x,y]=pos_of(te);zeroLabel(dst,side,x+SIZE[p.src.type][0]/2,y);setTimeout(()=>{fl.f.remove();te&&te.remove()},900)}
+      else if(p.kind==='cancel'){const te=dst.els.get(p.target);fl.e.classList.add('away');te&&te.classList.add('away');sWhistle();
+        setTimeout(()=>{fl.f.remove();te&&te.remove()},900)}
+      else if(p.kind==='convert'){p.item.quiet=true;landed.push(fl.f);isBox(p.item.type)?sThunk():sPop()}
+      else{p.item.quiet=true;landed.push(fl.f);isBox(p.item.type)?sThunk():sPop()}
+      res();
+    }));
+    await Promise.all(flights);await eqDone;
+    src.sides[side]=[];render(src,{quietUI:true});
+    await waitM(my,320);
+    if(side==='R'){busy=false;unNext(btn);$('actions').classList.remove('busy')}
+    dst.sides[side]=arr;render(dst);landed.forEach(f=>f.remove());
+    if(side==='L'){await waitM(my,380);
+      await gate([{h:opLine},{h:`${sideHTML(dst.sides.L)} = ${par(pre[dst.id].R)} ${sg} ${par(pre[src.id].R)}`}],'The left pans have moved, so both scales tip. Next moves the right pans.',btn)}
+  }
+  const st=logStep({k:op==='take'?'take':'addsc',from:src.id,sc:dst.id},pre);
+  st[src.id]=eqHTML({sides:pre[src.id]});drawWork();
+  tipStep(st,`Scale ${SCN(src.id)} gave its pieces to both sides, so scale ${SCN(dst.id)} is level again. Scale ${SCN(src.id)} comes back when a variable is found.`);
+}
+function pos_of(e){return e?[parseFloat(e.style.left),parseFloat(e.style.top)]:[0,0]}
+
+/* ---------- tap a piece: take it off both sides of that scale ---------- */
+function tapPiece(sc,id){
+  if(busy)return;setActive(sc.id);
+  const side=sc.sides.L.some(i=>i.id===id)?'L':'R',o=side==='L'?'R':'L',item=sc.sides[side].find(i=>i.id===id);if(!item)return;
+  pushUndo();const pre=cloneSides();const e=sc.els.get(id);e&&e.classList.add(isNeg(item.type)?'away':'share-away');
+  sc.sides[side]=sc.sides[side].filter(i=>i.id!==id);
+  const m=sc.sides[o].find(i=>i.type===item.type);
+  if(m){const me=sc.els.get(m.id);me&&me.classList.add(isNeg(item.type)?'away':'share-away');sc.sides[o]=sc.sides[o].filter(i=>i.id!==m.id)}
+  else{const ni={id:uid++,type:OPP[item.type]};sc.sides[o].push(ni)}
+  isNeg(item.type)?sWhistle():sPop();
+  setTimeout(()=>{sc.els.forEach((el,k)=>{if(el.classList.contains('away')||el.classList.contains('share-away'))setTimeout(()=>el.remove(),900)})},10);
+  render(sc);const st=logStep({k:'off',t:item.type,sc:sc.id},pre);
+  tipStep(st,m?'The same off both sides, so it stays level.':`Nothing to take off the other side, so a balloon ${isBox(item.type)?'box':'ball'} went there instead.`);
+}
+
+/* ---------- tray: add to both sides of the chosen scale ---------- */
+function addBoth(type){
+  if(busy)return;const sc=SC[active];pushUndo();const pre=cloneSides();let cancelled=false;
+  for(const side of ['L','R']){const m=sc.sides[side].find(i=>i.type===OPP[type]);
+    if(m){const me=sc.els.get(m.id);me&&me.classList.add(!isNeg(m.type)?'share-away':'away');setTimeout(()=>me&&me.remove(),900);sc.sides[side]=sc.sides[side].filter(i=>i.id!==m.id);cancelled=true}
+    else sc.sides[side].push({id:uid++,type})}
+  cancelled?sWhistle():(isBox(type)?sThunk(250):sPop(250));
+  render(sc);
+  const takeOff=cancelled&&isNeg(type);
+  const st=logStep(takeOff?{k:'off',t:OPP[type],sc:sc.id}:{k:'add',t:type,sc:sc.id},pre);
+  tipStep(st,takeOff&&type==='neg'?'Adding −1 is the same as taking a ball off.':takeOff?`Adding −<i style="font-family:var(--f-math)">${VAR(type)}</i> is the same as taking a box off.`:cancelled?'Opposite pieces cancel and float away.':'The same on both sides, so it stays level.');
+}
+
+/* ---------- share into equal groups ---------- */
+/* divide both sides by n: every kind of piece on each pan must split into n equal groups */
+const divN={T:2,B:2};
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a}
+function canDivide(sc){let g=0;for(const side of ['L','R']){const c=counts(sc.sides[side]);for(const t of TYPES)if(c[t])g=gcd(g,c[t])}return g>=2}
+function divideProblem(sc,n){for(const side of ['L','R']){const c=counts(sc.sides[side]);
+    for(const t of TYPES)if(c[t]%n){const nm=NAME[t][c[t]>1?1:0];return `${c[t]} ${nm} can't be split into ${n} equal groups. Tap the number to try another.`}}return null}
+async function share(sc,n,btn,ctl){
+  const my=epoch;
+  if(busy)return;setActive(sc.id);
+  const bad=divideProblem(sc,n);
+  if(bad){if(ctl){ctl.classList.remove('no');void ctl.offsetWidth;ctl.classList.add('no')}sThunk();setTip(bad);return}
+  busy=true;pushUndo();const pre=cloneSides();
+  await gate([{h:algebra({k:'share',sc:sc.id,g:n,pre}).op}],`Split both sides into ${n} equal groups. Next keeps one group.`,btn);
+  const keep={},go=[];
+  for(const side of ['L','R']){keep[side]=[];
+    for(const t of TYPES){const its=sc.sides[side].filter(i=>i.type===t),per=its.length/n;keep[side].push(...its.slice(0,per));go.push(...its.slice(per))}}
+  go.forEach((it,i)=>{const e=sc.els.get(it.id);if(e)setTimeout(()=>{e.classList.remove('ready');e.classList.add('share-away')},i*60)});
+  sPop(0);sWhistle(200);
+  await waitM(my,700+go.length*60);
+  sc.sides.L=keep.L;sc.sides.R=keep.R;
+  go.forEach(it=>{const e=sc.els.get(it.id);e&&e.remove()});
+  render(sc);busy=false;const st=logStep({k:'share',sc:sc.id,g:n},pre);
+  tipStep(st,`Both sides were split into ${n} equal groups, and one group of each was kept. Still level.`);
+}
+
+/* ---------- reveal a solved box, then substitute ---------- */
+function ballsInside(sc,e,type,n){
+  const [bx,by]=pos_of(e),[w,h]=SIZE[type],cols=2,sz=48,out=[];
+  const red=(n<0)!==isNeg(type),N=Math.abs(n);
+  for(let i=0;i<N;i++){const r=Math.floor(i/cols),inRow=Math.min(cols,N-r*cols),c=i%cols,rw=inRow*sz;
+    const x=bx+(w-rw)/2+c*sz,y=(isBox(type)&&!isNeg(type)?FRONT:by+h)-sz-r*sz;out.push([x,y,red])}
+  const side=e.dataset.side,minis=out.map(([x,y,r],i)=>{const m=document.createElement('div');m.className='mini '+(r?'r':'g');m.style.left=x+'px';m.style.top=y+'px';m.style.zIndex=(parseInt(e.style.zIndex)||1);
+    sc.layers[side].insertBefore(m,e);setTimeout(()=>m.classList.add('on'),RM?0:150+i*90);sPop(150+i*90);return m});
+  return {out,minis,red};
+}
+function revealBox(sc,a){
+  const it=sc.sides[a.side].find(i=>i.type===a.t);const e=it&&sc.els.get(it.id);if(!e)return;
+  setTimeout(()=>{e.classList.add('glass');const {minis}=ballsInside(sc,e,a.t,a.val);
+    setTimeout(()=>{e.classList.remove('glass');minis.forEach(m=>{m.classList.remove('on');setTimeout(()=>m.remove(),400)})},RM?0:2600)},RM?0:450);
+}
+async function substitute(sc,v,btn){
+  const my=epoch;
+  if(busy)return;busy=true;pushUndo();const pre=cloneSides();setActive(sc.id);const val=known[v];
+  await gate([{h:eqHTML(sc)},{h:algebra({k:'put',sc:sc.id,v,val,pre}).op}],`Each <i style="font-family:var(--f-math)">${v}</i> box holds ${Math.abs(val)}. Next swaps them for balls.`,btn);
+  {const oth=sc===SC.T?SC.B:SC.T,a=analyse(oth);let srcEl=null;
+    if(a&&a.kind==='solved'&&a.v===v)srcEl=$('eq'+oth.id).querySelector(`.side[data-side="${a.side==='L'?'R':'L'}"]`);
+    srcEl=srcEl||$('kn'+oth.id);const font=getComputedStyle($('eq'+sc.id)).font;
+    const tgts=[...$('eq'+sc.id).querySelectorAll(`.term[data-k="${v}"]`)];
+    const lbl=val<0?`<span class="tn">(−${-val})</span>`:`<span class="tp">(${val})</span>`;
+    await Promise.all(tgts.map((t,i)=>new Promise(res=>setTimeout(()=>{const tr=t.getBoundingClientRect();
+      flyText(lbl,srcEl.getBoundingClientRect(),[tr.left,tr.top],font,{arc:30}).then(()=>{t.classList.remove('hit');void t.offsetWidth;t.classList.add('hit');res()})},RM?0:i*150))));
+    await waitM(my,250)}
+  for(const side of ['L','R']){
+    const targets=sc.sides[side].filter(i=>VAR(i.type)===v);
+    for(const it of targets){const e=sc.els.get(it.id);if(!e)continue;e.classList.add('glass');
+      const {out,minis,red}=ballsInside(sc,e,it.type,val);
+      await waitM(my,450+out.length*90);
+      e.style.transition='opacity .4s';e.style.opacity='0';
+      const neg=red;const news=out.map(([x,y])=>({id:uid++,type:neg?'neg':'ball',spawn:[x,y]}));
+      await waitM(my,380);minis.forEach(m=>m.remove());e.remove();sc.els.delete(it.id);
+      sc.sides[side]=sc.sides[side].filter(i=>i.id!==it.id).concat(news);render(sc);
+      await waitM(my,250);
+    }
+  }
+  busy=false;const st=logStep({k:'put',v,val,sc:sc.id},pre);
+  tipStep(st,`Each <i style="font-family:var(--f-math)">${v}</i> box held ${Math.abs(val)} ${val<0?'balloon ':''}ball${Math.abs(val)===1?'':'s'}. Still level.`);
+}
+
+function hintText(){
+  if(known.x!=null&&known.y!=null)return 'You found both. Tap <b>See the steps</b> in the working below to go through them again.';
+  for(const k of ['T','B']){const a=analyse(SC[k]);if(a&&a.kind==='share')
+    return `Scale ${SCN(k)} has ${a.k} <i style="font-family:var(--f-math)">${a.v}</i> boxes alone on one side. Set the number to ${a.k}, then tap <b>Divide by:</b>. <b>Why?</b> Every ${a.v} box weighs the same, so splitting both sides into ${a.k} equal groups keeps it level, and one group shows one box.`}
+  for(const v of ['x','y']){if(known[v]==null)continue;
+    for(const k of ['T','B']){const sc=SC[k],a=analyse(sc),has=[...sc.sides.L,...sc.sides.R].some(i=>VAR(i.type)===v);
+      if(has&&!(a&&a.kind==='solved'&&a.v===v))return `You know <i style="font-family:var(--f-math)">${v}</i> = ${known[v]}. Tap <b>Put <i style="font-family:var(--f-math)">${v}</i> = ${known[v]} into this scale</b> on scale ${SCN(k)} to swap its <i style="font-family:var(--f-math)">${v}</i> boxes for balls. <b>Why?</b> Then that scale has only one unknown left.`}}
+  for(const k of [active,active==='T'?'B':'T']){const sc=SC[k];
+    for(const a of ['L','R']){const b=a==='L'?'R':'L',A=sc.sides[a],B=sc.sides[b];
+      const bx=A.filter(i=>isBox(i.type));if(!bx.length||B.some(i=>isBox(i.type)))continue;
+      const vars=new Set(bx.map(i=>VAR(i.type)));if(vars.size!==1)continue;const v=[...vars][0],c=counts(A),vi=`<i style="font-family:var(--f-math)">${v}</i>`;
+      const one=bx.length===1?`the ${vi} box is`:`the ${vi} boxes are`;
+      if(c.ball)return `On scale ${SCN(k)}, take ${c.ball} ball${c.ball>1?'s':''} off both sides so ${one} alone. Tap a ball on that side. <b>Why?</b> Then the other side shows what the box${bx.length>1?'es weigh':' weighs'}.`;
+      if(c.neg)return `On scale ${SCN(k)}, add ${c.neg} ball${c.neg>1?'s':''} to both sides. Each ball cancels a balloon ball, because +1 and −1 make 0, so ${one} left alone.`;
+      if(c.x&&c.nx||c.y&&c.ny)return `On scale ${SCN(k)}, a box and a balloon box cancel out. Take the box off both sides. <b>Why?</b> Doing the same to both sides keeps it level.`;
+    }}
+  if(known.x==null&&known.y==null)return LEVELS[lvl].hint;
+  return 'Find a scale with only one kind of box, then get that box alone on one side. <b>Why?</b> A scale with only one unknown can be solved.';
+}
+function giveHint(){setTip(lineMode?lineHint():hintText(),true)}
+let lastAct=Date.now(),idleHinted=false,idleOn=true;
+try{idleOn=localStorage.getItem('as2-idlehint')!=='0'}catch(e){}
+['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{lastAct=Date.now();idleHinted=false},true));
+setInterval(()=>{if(!idleOn||idleHinted||busy||Date.now()-lastAct<5000||!$('card').hidden)return;if(known.x!=null&&known.y!=null)return;if(lineMode&&guessWin)return;idleHinted=true;giveHint()},1000);
+
+function walk(i){
+  const st=log[i],N=log.length,ch=st.k==='start'?null:st.sc;
+  $('cardIn').innerHTML=`<div class="walk" style="display:flex;flex-direction:column;gap:10px;align-items:center;width:100%">
+    <div class="wstep">Step ${i+1} of ${N}</div><div class="wlabel">${stepLabel(st)}</div>${st.k==='start'?'':`<div style="width:100%">${algHTML(st)}</div>`}
+    <div class="weqs"><div class="weq wT${ch==='T'?' ch':''}"><small>A</small><div class="eq">${st.T}</div></div>
+    <div class="weq wB${ch==='B'?' ch':''}"><small>B</small><div class="eq">${st.B}</div></div></div>
+    <div class="row"><button class="btn" id="wBack"${i===0?' disabled':''}>Back</button><button class="btn primary" id="wNext">${i<N-1?'Next':'Finish'}</button></div></div>`;
+  $('card').hidden=false;
+  $('wBack').onclick=()=>walk(i-1);$('wNext').onclick=()=>{if(i<N-1)walk(i+1);else{$('card').hidden=true;showLineWork()}};
+}
+function showDone(again){
+  const L=LEVELS[lvl];if(!again)sDing(0);
+  $('cardIn').innerHTML=`<h2>Both found</h2><div class="big"><i style="color:var(--c-x)">x</i> = ${known.x}, &nbsp;<i style="color:var(--c-y)">y</i> = ${known.y}</div>
+    ${L.story?`<p class="sans">${L.story.ans.replace('{x}',known.x).replace('{y}',known.y)}</p>`:''}
+    <p>Check: put them into both starting equations. Each one balances.</p>
+    <button class="btn" id="cWalk" style="width:100%">See the steps</button>
+    <div class="row">${lvl<LEVELS.length-1?'<button class="btn primary" id="cNext">Next pair</button>':''}<button class="btn" id="cStay">Stay here</button></div>`;
+  $('card').hidden=false;
+  $('cWalk').onclick=()=>walk(0);
+  const n=$('cNext');if(n)n.onclick=()=>{$('card').hidden=true;load(lvl+1)};$('cStay').onclick=()=>{$('card').hidden=true};
+}
+function help(){
+  $('cardIn').innerHTML=`<h2>How it works</h2><div class="help"><ul>
+  <li>Each scale is an equation. A level scale means both sides weigh the same.</li>
+  <li>Tap a scale to choose it. Tap one of the pieces below the scales to add it to both sides of that scale. Tapping <b>−1</b>, <b>−<i>x</i></b> or <b>−<i>y</i></b> is the same as taking a ball or that box off both sides.</li>
+  <li>Tap a piece on a scale to take it off both sides.</li>
+  <li>The buttons between the scales combine them. <b>B−A ▼</b> takes scale A away from scale B. <b>A−B ▲</b> takes scale B away from scale A. <b>A+B ▼</b> and <b>B+A ▲</b> add them. The pieces really move: the giving scale empties as they fly across, taken pieces turn into balloons and lift out their match, and the empty scale comes back once <i>x</i> or <i>y</i> is found.</li>
+  <li>Taking, adding, sharing and putting in a value go one step at a time. Tap <b>Next</b> to see each part, written as algebra.</li>
+  <li>When a box is alone, the scale tells you what it weighs. Then put that value into the other scale.</li>
+  <li><b>Number line</b> (switch at the very top): the same equations as bars. Each scale has a yellow row (the left side of the equation) and a teal row (the right side), laid end to end from 0. While you drag, faint lines inside the bar show how many units it is. Balloons are striped red bars going left. Drag the ◀▶ arrows on an <i>x</i> or <i>y</i> bar, or use <b>Guess</b>: every bar for that letter changes together. When both rows end at the same point on both scales, you've found <i>x</i> and <i>y</i>. The hint says which way to drag, and why.</li>
+  <li>If you stop for a few seconds, a hint appears. Tap × to close it.</li>
+  <li>Tap the book for <b>story problems</b>: everyday puzzles where the <i>x</i> and <i>y</i> boxes stand for prices, weights or ages. In a story, tap the book again to read the story, or ‹ to go back to the pairs.</li></ul></div>
+  <label style="display:flex;gap:10px;align-items:center;font-size:14px"><input type="checkbox" id="idleHintChk" style="width:20px;height:20px"${idleOn?' checked':''}>Show a hint after 5 seconds without a move</label>
+  <button class="btn primary" id="cOk">Got it</button>`;
+  $('card').hidden=false;$('cOk').onclick=()=>{$('card').hidden=true};
+  $('idleHintChk').onchange=e=>{idleOn=e.target.checked;try{localStorage.setItem('as2-idlehint',idleOn?'1':'0')}catch(_){}};
+}
+
+/* ---------- wiring ---------- */
+SC.T.stage.addEventListener('click',()=>setActive('T'));
+SC.B.stage.addEventListener('click',()=>setActive('B'));
+document.querySelectorAll('.src').forEach(b=>b.addEventListener('click',()=>addBoth(b.dataset.type)));
+document.querySelectorAll('.act').forEach(b=>b.onclick=()=>{dir=b.dataset.dir;combine(b.dataset.op,b)});
+$('undoBtn').onclick=()=>{if(!undo.length)return;if(busy)cancelMove();restore(undo.pop());$('undoBtn').disabled=!undo.length;doneShown=known.x!=null&&known.y!=null;setTip('Undone.')};
+$('resetBtn').onclick=()=>{if(busy)cancelMove();load(lvl)};
+$('prev').onclick=()=>{if(lvl>0)load(lvl-1)};
+$('next').onclick=()=>{if(lvl<LEVELS.length-1)load(lvl+1)};
+$('sndBtn').onclick=()=>{soundOn=!soundOn;$('sndBtn').setAttribute('aria-pressed',soundOn)};
+$('hintBtn').onclick=giveHint;
+$('tipClose').onclick=()=>{$('tipBox').classList.add('off')};
+$('helpBtn').onclick=help;
+$('storyBtn').onclick=()=>{if(busy)return;const L=LEVELS[lvl];
+  if(L.story){const b=$('storyBar');b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash');return}
+  load(NCORE)};
+$('card').addEventListener('click',e=>{if(e.target===$('card'))$('card').hidden=true});
+/* the page around the app switches between scales and number line */
+window.addEventListener('message',e=>{const d=e.data;if(d&&d.as==='mode'&&!nlDrag)setMode(!!d.line,!!d.quiet)});
+document.querySelectorAll('.gstep button').forEach(b=>b.onclick=()=>{const v=b.closest('.gstep').dataset.v;if(setGuess(v,val(v)+ +b.dataset.d))checkGuess()});
+load(lvl);
+try{const m=new URLSearchParams(location.search).get('mode');if(m==='line')setMode(true)}catch(e){}
+</script>
+</body></html>
