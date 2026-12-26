@@ -25,6 +25,16 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
 .frames{flex:1;min-height:0;position:relative}
 .frames iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:var(--bg)}
 .frames iframe[hidden]{display:none}
+.ver{position:fixed;right:max(6px,env(safe-area-inset-right,0px));bottom:max(4px,env(safe-area-inset-bottom,0px));z-index:20;font:600 10px/1 inherit;color:var(--muted);background:color-mix(in srgb,var(--panel) 82%,transparent);border:1px solid var(--line);border-radius:10px;padding:5px 8px;min-height:24px;cursor:pointer;opacity:.85}
+.ver:hover,.ver:focus-visible{opacity:1;color:var(--ink);outline:2px solid var(--brass);outline-offset:1px}
+.hist{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);padding:0;width:min(420px,calc(100vw - 24px));max-height:80dvh;font-family:inherit}
+.hist::backdrop{background:rgba(0,0,0,.45)}
+.hist .hd{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 8px;font-weight:700;font-size:16px}
+.hist .hd button{border:0;background:none;color:var(--muted);font:600 22px/1 inherit;min-width:44px;min-height:44px;cursor:pointer}
+.hist ol{list-style:none;margin:0;padding:0 14px 14px;overflow:auto;max-height:calc(80dvh - 64px)}
+.hist li{padding:9px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.35}
+.hist li:first-child{border-top:0}
+.hist li b{display:block;font-size:12.5px;color:var(--brass);margin-bottom:2px}
 </style></head>
 <body><div class="shell">
   <div class="bar">
@@ -38,6 +48,11 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
     </div>
   </div>
   <div class="frames" id="frames"></div>
+  <button class="ver" id="ver" type="button" aria-haspopup="dialog" aria-label="Version history"></button>
+  <dialog class="hist" id="hist" aria-labelledby="histT">
+    <div class="hd"><span id="histT">Version history</span><button type="button" id="histX" aria-label="Close">×</button></div>
+    <ol id="histL"></ol>
+  </dialog>
 </div>
 <script>
 'use strict';
@@ -61,5 +76,19 @@ function paint(){
 document.querySelectorAll('[data-app]').forEach(b=>b.onclick=()=>{if(st.app===b.dataset.app)return;st.app=b.dataset.app;save();paint();post(frames[st.app],true)});
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{const line=b.dataset.view==='line';if(st.line===line)return;st.line=line;save();paint();Object.values(frames).forEach(f=>post(f))});
 paint();
+/* Version marker: newest entry first. Add a new line at the top each time the app changes. */
+const HISTORY=[
+  ['18 Dec 2026','Version marker and history added.'],
+  ['2 Dec 2026','One and two unknowns merged into one app, with Scales and Number line toggles.'],
+  ['16 Nov 2026','Story problems added. Two unknowns: scales A and B, divide by, step-by-step algebra.'],
+  ['13 Nov 2026','Seesaw scales and the two-unknowns page built.'],
+  ['12 Nov 2026','Knife for dividing into groups, and gems for guessing.']
+];
+const verBtn=document.getElementById('ver'),histD=document.getElementById('hist');
+verBtn.textContent='v '+HISTORY[0][0];
+document.getElementById('histL').innerHTML=HISTORY.map(h=>'<li><b>'+h[0]+'</b>'+h[1]+'</li>').join('');
+verBtn.onclick=()=>{try{histD.showModal()}catch(e){histD.setAttribute('open','')}};
+document.getElementById('histX').onclick=()=>{try{histD.close()}catch(e){histD.removeAttribute('open')}};
+histD.addEventListener('click',e=>{if(e.target===histD)histD.close()});
 </script>
 </body></html>
